@@ -52,7 +52,7 @@ for (const mobile of [false, true]) {
       await expect(form.getByLabel('结束时间', { exact: true })).toHaveCount(0);
       await expect(form.getByRole('region', { name: '待选池' })).toHaveCount(0);
       await form.getByLabel('具体事件', { exact: true }).fill('整理实验材料');
-      await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+      await form.getByRole('button', { name: '保存', exact: true }).click();
       await expect(
         page.getByRole('button', { name: '编辑记录 · 整理实验材料', exact: true }),
       ).toBeVisible();
@@ -70,8 +70,16 @@ for (const mobile of [false, true]) {
         milestoneIds: [],
         itemIds: [],
       });
-      await page.getByRole('button', { name: '关联模式', exact: true }).click();
+      const record = page.locator(`[data-actual-id="${actual.data.id}"]`);
+      await record.dispatchEvent('pointerdown', {
+        pointerType: 'touch',
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      });
       const mode = page.getByRole('dialog', { name: '工作空间 · 关联模式', exact: true });
+      await expect(mode).toBeVisible();
+      await record.dispatchEvent('pointerup', { pointerType: 'touch' });
       await expect(mode.getByLabel('实际记录', { exact: true })).toHaveValue(actual.data.id);
       if (mobile)
         await mode.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
@@ -79,7 +87,7 @@ for (const mobile of [false, true]) {
       await mode.getByRole('checkbox', { name: '关联条目 找人要材料', exact: true }).click();
       await mode.getByLabel('批注 · 方案会议', { exact: true }).fill('材料已核对');
       await mode.getByRole('checkbox', { name: '本次完成 找人要材料', exact: true }).check();
-      await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+      await mode.getByRole('button', { name: '保存', exact: true }).click();
       await expect(mode).toHaveCount(0);
       expect(
         (await snapshot(page)).entries.find(({ data }) => data.id === actual.data.id)?.data,
@@ -126,7 +134,7 @@ for (const mobile of [false, true]) {
         await point
           .locator('.mobile-node-name')
           .dispatchEvent('pointerup', { pointerType: 'touch', clientX: 100, clientY: 100 });
-        await page.getByRole('button', { name: '关联做过的事', exact: true }).click();
+        await page.getByRole('button', { name: '关联', exact: true }).click();
       } else {
         await point.locator('.point-title').click({ button: 'right' });
         await page.getByRole('menuitem', { name: '关联做过的事', exact: true }).click();
@@ -147,7 +155,7 @@ for (const mobile of [false, true]) {
         )
         .first()
         .click();
-      const body = page.getByLabel('内部正文', { exact: true });
+      const body = page.getByLabel('正文', { exact: true });
       await expect(body).toBeEnabled();
       await body.fill('点击就能记录的批注');
       await page.getByRole('button', { name: '保存内容', exact: true }).click();

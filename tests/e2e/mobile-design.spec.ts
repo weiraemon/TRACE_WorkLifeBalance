@@ -75,7 +75,7 @@ test('原有时间格与紧凑录入、时间摘要共存', async ({ page }) => 
     });
   }
   await page.getByLabel('具体事件', { exact: true }).fill('整理实验记录');
-  await page.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.locator('.mobile-save-feedback').filter({ hasText: '已保存' })).toBeVisible();
 });
 

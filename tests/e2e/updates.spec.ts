@@ -65,7 +65,7 @@ test('三份手动快照，删除不自动备份，不提供逐操作撤销', as
     .getByRole('button', { name: '收缩项目 测试项目', exact: true })
     .click({ button: 'right' });
   await page.getByRole('menuitem', { name: '删除项目', exact: true }).click();
-  await dialog.getByRole('button', { name: '确认删除', exact: true }).click();
+  await dialog.getByRole('button', { name: '删除', exact: true }).click();
   await expect(page.getByRole('region', { name: '项目面 · 测试项目', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '撤销删除', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '设置', exact: true }).click();

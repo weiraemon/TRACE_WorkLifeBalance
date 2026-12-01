@@ -206,10 +206,10 @@ test('今日优先显示定时节点，悬浮看全部条目，记一段保留�
   await list.getByRole('button', { name: '记一段 · 找人要材料', exact: true }).click();
   await expect(form.getByLabel('具体事件', { exact: true })).toHaveValue('直接推进会议节点');
 
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   await mode.getByLabel('批注 · 方案会议', { exact: true }).fill('会议确定了下一步方案');
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   await resumeRecording(page);
   await expect(form.getByRole('region', { name: '已选择', exact: true })).toHaveCount(0);

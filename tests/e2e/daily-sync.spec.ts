@@ -73,7 +73,7 @@ test('跨天保留实际记录草稿及原日期时间，保存后使用新日�
   await expect(form.getByLabel('已选时间', { exact: true })).toHaveText('22:00–23:00 · 60 分钟');
   await expect(form.locator('.capture-date')).toContainText('正在记录历史日期');
   await expect(form.getByLabel('记录日期', { exact: true })).toHaveValue('2026-11-01');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   await expect(
     page.getByRole('button', { name: '编辑记录 · 昨天的实验尚未提交', exact: true }),
   ).toBeVisible();

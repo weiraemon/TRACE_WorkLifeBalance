@@ -53,7 +53,7 @@ for (const mobile of [false, true]) {
     await expect(
       mode.getByRole('checkbox', { name: '关联节点 方案会议', exact: true }),
     ).toBeVisible();
-    await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+    await mode.getByRole('button', { name: '保存', exact: true }).click();
     await expect(mode).toHaveCount(0);
     expect(
       (await snapshot(page)).entries.find((entry) => entry.data.id === actual.data.id)?.data,
@@ -66,14 +66,14 @@ test('记一段先保存实际，关联模式本次完成节点包含下属条�
   const before = await notes(page, line.data.id);
   await page.getByRole('button', { name: '记一段 · 方案会议', exact: true }).click();
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
-  await form.getByRole('button', { name: '清空', exact: true }).click();
+  await form.getByRole('button', { name: '取消', exact: true }).click();
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.id === idea.data.id)?.data,
   ).toHaveProperty('completedAt', null);
   await page.getByRole('button', { name: '记一段 · 方案会议', exact: true }).click();
   await form.getByLabel('具体事件', { exact: true }).fill('完成方案会议');
   await selectTime(form, '09:00', '10:00');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   const complete = mode.getByRole('checkbox', { name: '本次完成节点 方案会议', exact: true });
   await expect(complete).not.toBeChecked();
@@ -82,7 +82,7 @@ test('记一段先保存实际，关联模式本次完成节点包含下属条�
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.id === todo.data.id)?.data,
   ).toHaveProperty('completedAt', null);
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   const state = await snapshot(page);
   for (const id of [todo.data.id, idea.data.id])
@@ -136,7 +136,7 @@ test('勾选与已添加独立，移除再添加保留批注，子条目随节�
   await page.getByRole('button', { name: '编辑记录 · 待关联的记录', exact: true }).click();
   const editor = page.getByRole('dialog');
   await editor.getByLabel('具体事件', { exact: true }).fill('只修改事件正文');
-  await editor.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await editor.getByRole('button', { name: '保存', exact: true }).click();
   await expect(editor).toHaveCount(0);
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.type === 'actual')?.data,
@@ -159,8 +159,8 @@ test('无条目会议仅关联时不完成，已有实际记录可在关联模�
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
   await form.getByLabel('具体事件', { exact: true }).fill('临时会面实际记录');
   await selectTime(form, '15:00', '16:00');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
-  await expect(page.getByRole('button', { name: '关联模式', exact: true })).toBeVisible();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.getByRole('button', { name: '编辑记录 · 临时会面实际记录', exact: true })).toBeVisible();
   const state = await snapshot(page);
   const actualId = state.entries.find((entry) => entry.data.type === 'actual')!.data.id;
   expect(state.entries.find((entry) => entry.data.id === node.data.id)?.data).toHaveProperty(
@@ -169,7 +169,7 @@ test('无条目会议仅关联时不完成，已有实际记录可在关联模�
   );
   const mode = await associationMode(page);
   await mode.getByRole('checkbox', { name: '本次完成节点 临时会面', exact: true }).check();
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   const saved = await snapshot(page);
   expect(saved.entries.find((entry) => entry.data.id === node.data.id)?.data).toHaveProperty(

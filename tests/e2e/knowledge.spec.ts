@@ -46,42 +46,29 @@ test('工作空间中直接查看并编辑业务线 Notes，保留节点、TODO 
     content.getByRole('heading', { level: 2, name: '论文研究', exact: true }),
   ).toBeVisible();
   await expect(
-    content.getByRole('heading', { level: 2, name: `${localDay()} 09:00 · 方案会议`, exact: true }),
-  ).toBeVisible();
-  await expect(
-    content.getByRole('heading', { level: 3, name: 'TODO · 找人要材料', exact: true }),
-  ).toBeVisible();
-  await expect(
-    content.getByRole('heading', { level: 3, name: 'IDEA · 验证替代解释', exact: true }),
+    content.getByRole('heading', { level: 3, name: '方案会议', exact: true }),
   ).toBeVisible();
   await expect(content.locator('strong')).toHaveText('先核实边界条件');
   await expect(content.getByRole('listitem')).toHaveText(['先校准', '再比较']);
-  await expect(content).toContainText('已联系实验室，等待提供材料。');
-  await expect(content).toContainText('排除测量误差后再验证替代解释。');
   await expect(content).not.toContainText('atlas:');
   await expect(content).not.toContainText('纯完成不记笔记');
-  await expect(page.getByRole('button', { name: '编辑正文', exact: true })).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '编辑内容 · 方案会议', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: '新增项目', exact: true })).toHaveCount(1);
   expect(await notes(page, line.data.id)).toBe(before);
-
-  await page.getByRole('button', { name: '编辑内容 · 方案会议', exact: true }).click();
-  const editor = content.getByLabel('内部正文', { exact: true });
-  await expect(editor).toHaveValue('');
-  for (const text of await content
-    .locator('textarea')
-    .evaluateAll((inputs) => inputs.map((input) => (input as HTMLTextAreaElement).value))) {
-    expect(text).not.toMatch(/atlas:|TODO ·|[a-f0-9]{8}-[a-f0-9-]{27}/);
+  for (const [entry, text] of [
+    [todo, '已联系实验室，等待提供材料。'],
+    [idea, '排除测量误差后再验证替代解释。'],
+  ] as const) {
+    await page.locator(`[data-space-id="${entry.data.id}"] .todo-title`).click();
+    await expect(content.getByLabel('正文', { exact: true })).toHaveValue(text);
   }
+  await page.locator('.business-track .line-title').filter({ hasText: '论文研究' }).click();
+  await content.getByRole('button', { name: '编辑内容', exact: true }).click();
+  const editor = content.getByLabel('正文', { exact: true });
+  await expect(editor).toHaveValue('会议结论：**先核实边界条件**。\n\n- 先校准\n- 再比较');
   await editor.fill('今天继续补充实验记录。');
   await page.screenshot({ path: '.test-vault/content-editor-desktop.png', fullPage: true });
   await content.getByRole('button', { name: '保存内容', exact: true }).click();
-  await expect(
-    content.getByRole('button', { name: '编辑内容 · 方案会议', exact: true }),
-  ).toBeVisible();
-  await expect(content).toContainText('已联系实验室，等待提供材料。');
+  await expect(content.getByRole('button', { name: '编辑内容', exact: true })).toBeVisible();
+  expect(await notes(page, line.data.id)).toContain('已联系实验室，等待提供材料。');
   await expect(content).toContainText('今天继续补充实验记录。');
   expect(await notes(page, line.data.id)).toContain('今天继续补充实验记录。');
 
@@ -95,7 +82,7 @@ test('工作空间中直接查看并编辑业务线 Notes，保留节点、TODO 
     '\n## 外部编辑纪要\n\n直接修改 Markdown 的内容。\n',
   );
   await refresh(page);
-  await expect(content).toContainText('直接修改 Markdown 的内容。');
+  expect(await notes(page, line.data.id)).toContain('直接修改 Markdown 的内容。');
   await expect(
     explorer.getByRole('button', { name: '定位业务线 · 已结束研究', exact: true }),
   ).toHaveCount(0);

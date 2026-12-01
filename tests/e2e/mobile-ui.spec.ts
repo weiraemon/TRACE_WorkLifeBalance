@@ -79,69 +79,53 @@ test('实际录入和已做分开，保存关联与本次完成仍联合发布',
   await nav(page, '编辑');
   await page.getByLabel('具体事件', { exact: true }).fill('在手机上完成材料整理');
   await selectTime(page, '09:00', '10:00');
-  await page.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   await mode.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await mode.getByRole('checkbox', { name: '关联条目 找人要材料', exact: true }).check();
   await mode.getByLabel('本次完成 找人要材料', { exact: true }).check();
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   await expect(page.locator('.mobile-total')).toContainText('1.0');
   await expect(page.getByText('在手机上完成材料整理', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '编辑记录 · 在手机上完成材料整理' }).click();
   await page.getByRole('dialog').getByLabel('具体事件', { exact: true }).fill('修改后的实际记录');
-  await page.getByRole('dialog').getByRole('button', { name: '保存实际工作' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '保存' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('修改后的实际记录', { exact: true })).toBeVisible();
 });
 
-test('笔记复用导览，随手记保留原正文且未保存内容有离开保护', async ({ page }) => {
-  const data = await snapshot(page),
-    line = data.entries.find((entry) => entry.data.type === 'workline')!;
-  const todo = data.entries.find((entry) => entry.data.type === 'todo')!;
+test('节点笔记编辑合并正文与批注，跨页保留草稿', async ({ page }) => {
+  const data = await snapshot(page);
+  const node = data.entries.find((entry) => entry.data.type === 'milestone' && !entry.data.pool)!;
+  const line = data.entries.find((entry) => entry.data.type === 'workline')!;
   await page.request.post('/api/business/v1/commands', {
     headers: await headers(page),
-    data: {
-      type: 'work.comment',
-      id: todo.data.id,
-      revision: todo.revision,
-      text: '原有批注',
-    },
+    data: { type: 'work.comment', id: node.data.id, revision: node.revision, text: '原有批注' },
   });
   await page.reload();
   await nav(page, '工作空间');
   await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await page.locator('.workspace-line-notes > summary').click();
-  await page.getByLabel('随手记', { exact: true }).fill('手机上的一个新想法');
+  await page.getByRole('button', { name: '编辑内容', exact: true }).click();
+  await expect(page.getByLabel('正文', { exact: true })).toHaveValue('原有批注');
+  await page.getByLabel('正文', { exact: true }).fill('原有批注与手机编辑');
   await nav(page, '今日已做');
   await nav(page, '工作空间');
   await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await page.locator('.workspace-line-notes > summary').click();
-  await expect(page.getByLabel('随手记', { exact: true })).toHaveValue('手机上的一个新想法');
-  await page.getByRole('button', { name: '记到笔记', exact: true }).click();
-  await expect(page.getByLabel('随手记', { exact: true })).toHaveValue('');
-  expect(await notes(page, line.data.id)).toContain('手机上的一个新想法');
-  await page
-    .getByRole('button', {
-      name: `编辑内容 · ${'title' in todo.data ? todo.data.title : ''}`,
-      exact: true,
-    })
-    .click();
-  await page.getByLabel('内部正文', { exact: true }).fill('原有正文与手机编辑');
-  await nav(page, '今日已做');
-  await nav(page, '工作空间');
-  await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
-  await page.locator('.workspace-line-notes > summary').click();
-  await expect(page.getByLabel('内部正文', { exact: true })).toHaveValue('原有正文与手机编辑');
+  await expect(page.getByLabel('正文', { exact: true })).toHaveValue('原有批注与手机编辑');
   await page.getByRole('button', { name: '保存内容', exact: true }).click();
-  await expect(page.getByText('原有正文与手机编辑', { exact: true })).toBeVisible();
+  expect((await notes(page, line.data.id)).split('原有批注与手机编辑')).toHaveLength(2);
 });
 
 test('新增节点和待办沿用同一表单；手机样式不影响桌面三页', async ({ page }) => {
   await nav(page, '编辑');
   await page.getByRole('button', { name: '待办／节点', exact: true }).click();
-  await page.getByLabel('类型', { exact: true }).selectOption('milestone');
-  await page.getByLabel('业务线', { exact: true }).selectOption({ label: '论文研究' });
+  await page.getByRole('button', { name: '类型', exact: true }).click();
+  await page.getByRole('option', { name: '节点', exact: true }).click();
+  await page.getByRole('button', { name: '业务线', exact: true }).click();
+  await page.getByRole('option', { name: '论文研究', exact: true }).click();
   await page.getByLabel('要做什么', { exact: true }).fill('手机新增节点');
   await page.getByLabel('截止日期', { exact: true }).fill(localDay());
   await page.getByRole('button', { name: '添加', exact: true }).click();
@@ -183,7 +167,7 @@ test('窄屏时间格、描边输入和日期支持两种主题与无衬线正�
         true,
       );
     }
-    await expect(page.getByLabel('具体事件', { exact: true })).toHaveCSS('border-top-width', '1px');
+    await expect(page.getByLabel('具体事件', { exact: true })).toHaveCSS('border-top-width', '2px');
     await expect(page.getByLabel('查看日期', { exact: true })).toHaveCSS(
       'background-color',
       'rgba(0, 0, 0, 0)',
@@ -229,11 +213,11 @@ test('手机直接改时间、方框完成，紧凑属性直接删除并保留�
   await article.getByRole('checkbox').click();
   await expect(article.getByRole('checkbox')).not.toBeChecked();
   await article.locator('.mobile-node-name').click();
-  await expect(page.getByLabel('内部正文', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('正文', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await longPress(article.locator('.mobile-node-name'));
   const editor = page.getByRole('dialog', { name: '编辑节点', exact: true });
-  await editor.getByRole('button', { name: '标记完成', exact: true }).click();
+  await editor.getByRole('button', { name: '完成', exact: true }).click();
   await expect(editor).toHaveCount(0);
   await longPress(article.locator('.mobile-node-name'));
   await editor.getByLabel('标题', { exact: true }).fill('编辑后继续推进');

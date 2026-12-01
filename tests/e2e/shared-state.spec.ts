@@ -40,10 +40,10 @@ for (const children of [false, true]) {
     const form = page.getByRole('form', { name: '实际工作录入', exact: true });
     await form.getByLabel('具体事件', { exact: true }).fill('完成例会');
     await selectTime(form, '09:00', '09:30');
-    await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+    await form.getByRole('button', { name: '保存', exact: true }).click();
     const mode = await associationMode(page);
     await mode.getByRole('checkbox', { name: '本次完成节点 例会', exact: true }).check();
-    await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+    await mode.getByRole('button', { name: '保存', exact: true }).click();
     await expect(mode).toHaveCount(0);
     await resumeRecording(page);
     await expect(page.getByRole('checkbox', { name: '完成节点 例会', exact: true })).toBeChecked();
@@ -98,11 +98,11 @@ test('迟到的旧快照不能覆盖实际完成、重要性、日期属性和 N
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
   await form.getByLabel('具体事件', { exact: true }).fill('完成例会');
   await selectTime(form, '09:00', '09:30');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   await mode.getByRole('checkbox', { name: '本次完成节点 例会', exact: true }).check();
   await mode.getByLabel('批注 · 例会', { exact: true }).fill('唯一一份会议结论');
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   await resumeRecording(page);
   const checkbox = page.getByRole('checkbox', { name: '完成节点 例会', exact: true });

@@ -132,7 +132,7 @@ test('业务线入口的识别保持归属，待选节点按当天优先且删�
   ).toHaveCount(0);
 });
 
-test('已做记录支持长按和网页右键删除', async ({ page }) => {
+test('已做记录支持手机编辑删除和网页右键删除', async ({ page }) => {
   for (const [startTime, endTime, description] of [
     ['08:00', '09:00', '手机长按删除'],
     ['09:00', '10:00', '网页右键删除'],
@@ -141,9 +141,9 @@ test('已做记录支持长按和网页右键删除', async ({ page }) => {
   await page.reload();
   await nav(page, '今日已做');
   const record = page.locator('[data-actual-id]').filter({ hasText: '手机长按删除' });
-  await record.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 200 });
-  await expect(page.getByRole('dialog', { name: '实际记录操作' })).toBeVisible();
-  await page.getByRole('button', { name: '删除记录', exact: true }).click();
+  await record.locator('button').click();
+  await expect(page.getByRole('dialog', { name: /编辑实际工作/ })).toBeVisible();
+  await page.getByRole('button', { name: '删除', exact: true }).click();
   await expect(record).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
@@ -151,7 +151,7 @@ test('已做记录支持长按和网页右键删除', async ({ page }) => {
     .locator('[data-actual-id]')
     .filter({ hasText: '网页右键删除' })
     .click({ button: 'right' });
-  await page.getByRole('button', { name: '删除记录', exact: true }).click();
+  await page.getByRole('button', { name: '删除', exact: true }).click();
   await expect(page.locator('[data-actual-id]')).toHaveCount(0);
 });
 
@@ -181,7 +181,7 @@ test('恢复实际编辑草稿时保留原版本，外部更新后仍拒绝覆�
   await page.getByRole('button', { name: '编辑记录 · 外部新版本', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('具体事件', { exact: true })).toHaveValue('离开后也保留的修改');
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('更改');
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.id === original.data.id)?.data,
@@ -200,10 +200,10 @@ test('保存等待中切页再返回保持忙碌状态，保护正在发布的�
     if (route.request().postDataJSON().type === 'record.save') await hold;
     await route.continue();
   });
-  await page.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await nav(page, '工作空间');
   await nav(page, '编辑');
-  await expect(page.getByRole('button', { name: '正在保存…', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await expect(page.getByRole('form', { name: '实际工作录入', exact: true })).toHaveJSProperty(
     'inert',
     true,
@@ -214,28 +214,29 @@ test('保存等待中切页再返回保持忙碌状态，保护正在发布的�
   ).toBeVisible();
 });
 
-test('随手记保存中切页再返回，发布完成清理草稿且正文只追加一次', async ({ page }) => {
+test('节点正文保存中切页再返回，发布完成清理草稿且正文只有一份', async ({ page }) => {
   const data = await snapshot(page);
   const line = data.entries.find((entry) => entry.data.type === 'workline')!;
   await nav(page, '工作空间');
   await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await page.locator('.workspace-line-notes > summary').click();
-  await page.getByLabel('随手记', { exact: true }).fill('跨页面等待的唯一随手记');
+  await page.getByRole('button', { name: '编辑内容', exact: true }).click();
+  await page.getByLabel('正文', { exact: true }).fill('跨页面等待的唯一随手记');
   let release!: () => void;
   const hold = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route('**/api/business/v1/commands', async (route) => {
-    if (route.request().postDataJSON().type === 'notes.append') await hold;
+    if (route.request().postDataJSON().type === 'notes.save') await hold;
     await route.continue();
   });
-  await page.getByRole('button', { name: '记到笔记', exact: true }).click();
+  await page.getByRole('button', { name: '保存内容', exact: true }).click();
   await nav(page, '今日已做');
   await nav(page, '工作空间');
   await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await page.locator('.workspace-line-notes > summary').click();
-  await expect(page.getByRole('button', { name: '记到笔记', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '保存内容', exact: true })).toBeDisabled();
   release();
-  await expect(page.getByLabel('随手记', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('正文', { exact: true })).toHaveCount(0);
   expect((await notes(page, line.data.id)).split('跨页面等待的唯一随手记')).toHaveLength(2);
 });

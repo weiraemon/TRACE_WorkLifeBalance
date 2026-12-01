@@ -77,11 +77,11 @@ test('新增统一在待办节点页签，实际录入仅关联已有条目，�
   expect(state.entries.filter((e) => e.data.type === 'actual')).toHaveLength(0);
   await page.getByRole('tab', { name: '今日已做', exact: true }).click();
   await expect(form.getByLabel('具体事件', { exact: true })).toHaveValue('比较两种解释');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   await mode.getByRole('checkbox', { name: '关联条目 检查样本分布', exact: true }).check();
   await mode.getByRole('checkbox', { name: '本次完成 检查样本分布', exact: true }).check();
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   state = await snapshot(page);
   expect(state.entries.find((e) => e.data.id === item.id)?.data).toHaveProperty(
@@ -106,7 +106,7 @@ test('一次实际工作可以关联多个不同节点', async ({ page }) => {
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
   await form.getByLabel('具体事件', { exact: true }).fill('同步推进两个节点');
   await selectTime(form, '15:00', '16:00');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   for (const title of ['方案会议', '复盘节点'])
     await mode.getByRole('checkbox', { name: '关联节点 ' + title, exact: true }).check();
@@ -115,7 +115,7 @@ test('一次实际工作可以关联多个不同节点', async ({ page }) => {
       .getByRole('region', { name: '已选择', exact: true })
       .locator('.actual-selected-heading > span'),
   ).toHaveCount(2);
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   await refresh(page);
 
@@ -131,14 +131,14 @@ test('实际工作可从已有待办绑定，节点和待办批注均可留空�
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
   await form.getByLabel('具体事件', { exact: true }).fill('完成方案会议后的材料确认');
   await selectTime(form, '10:00', '10:30');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
   await mode.getByRole('checkbox', { name: '关联节点 方案会议', exact: true }).check();
   await mode.getByRole('checkbox', { name: '关联条目 找人要材料', exact: true }).check();
   await expect(mode.getByLabel('批注 · 方案会议', { exact: true })).toHaveValue('');
   await expect(mode.getByLabel('批注 · 找人要材料', { exact: true })).toHaveValue('');
   await mode.getByRole('checkbox', { name: '本次完成 找人要材料', exact: true }).check();
-  await mode.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await mode.getByRole('button', { name: '保存', exact: true }).click();
   await expect(mode).toHaveCount(0);
   await refresh(page);
 
@@ -163,7 +163,7 @@ test('首页已有条目右键批注写入 Notes，完成不添加纪要，节�
   await page.getByRole('menuitem', { name: '添加批注', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('批注 / 纪要', { exact: true }).fill('下一步先排除测量误差');
-  await dialog.getByRole('button', { name: '保存批注', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const before = await notes(page, line.data.id);
   await page.getByRole('checkbox', { name: '完成 找人要材料', exact: true }).click();
@@ -330,9 +330,9 @@ test('Notes 保存外部修改冲突保留草稿，界面窄屏不横向溢出',
     .first()
     .click();
   const detail = page.getByRole('complementary', { name: '工作详情' });
-  await expect(detail.getByLabel('内部正文', { exact: true })).toBeVisible();
+  await expect(detail.getByLabel('正文', { exact: true })).toBeVisible();
 
-  const input = detail.getByLabel('内部正文', { exact: true });
+  const input = detail.getByLabel('正文', { exact: true });
   await input.fill('网页未保存草稿');
   const s = await snapshot(page),
     l = s.entries.find((e) => e.data.id === line.data.id)!.data;

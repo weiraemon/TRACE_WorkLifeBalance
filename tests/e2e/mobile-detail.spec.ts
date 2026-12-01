@@ -54,14 +54,14 @@ test('节点详情使用整页、正文留白和图标操作，返回保留位�
   await longPress(detail.getByRole('heading', { name: title, exact: true }));
   await expect(page.getByRole('dialog', { name: '编辑节点', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click();
-  await detail.getByLabel('内部正文', { exact: true }).fill('返回后继续编辑的正文');
+  await detail.getByLabel('正文', { exact: true }).fill('返回后继续编辑的正文');
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await expect(detail).toHaveCount(0);
   await expect
     .poll(() => page.locator('.mobile-main').evaluate((element) => element.scrollTop))
     .toBe(scroll);
   await trigger.click();
-  await expect(detail.getByLabel('内部正文', { exact: true })).toHaveValue('返回后继续编辑的正文');
+  await expect(detail.getByLabel('正文', { exact: true })).toHaveValue('返回后继续编辑的正文');
   await page.keyboard.press('Escape');
   await expect(detail).toHaveCount(0);
   await page.goto('/');

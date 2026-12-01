@@ -53,7 +53,7 @@ test('桌面版目录选择、三页、记录保存、完整 QQ 入口与安全�
   const form = page.getByRole('form', { name: '实际工作录入', exact: true });
   await form.getByLabel('具体事件', { exact: true }).fill('Electron 中保存完整工作记录');
   await selectTime(form, '10:00', '11:00');
-  await form.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await form.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续记录', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '当天实际记录', exact: true })).toContainText(
     'Electron 中保存完整工作记录',

@@ -28,14 +28,14 @@ test('旧分钟记录编辑正文保留时间，重新选格后使用半小时�
   await expect(dialog.getByLabel('已选时间', { exact: true })).toHaveText('10:15–10:45 · 30 分钟');
   await expect(dialog.locator('input[type="time"]')).toHaveCount(0);
   await dialog.getByLabel('具体事件', { exact: true }).fill('仅修正事件正文');
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.id === original.data.id)?.data,
   ).toMatchObject({ startTime: '10:15', endTime: '10:45' });
   await page.getByRole('button', { name: '编辑记录 · 仅修正事件正文', exact: true }).click();
   await selectTime(dialog, '11:00', '11:30');
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(
     (await snapshot(page)).entries.find((entry) => entry.data.id === original.data.id)?.data,
@@ -66,7 +66,7 @@ test('回顾和今日均可修改实际记录，改日期时间正文保留 ID�
   await dialog.getByLabel('记录日期', { exact: true }).fill(localDay());
   await selectTime(dialog, '15:00', '16:00');
   await dialog.getByLabel('具体事件', { exact: true }).fill('修正后的讨论记录');
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   let state = await snapshot(page);
   expect(state.entries.filter((e) => e.data.type === 'actual')).toHaveLength(1);
@@ -89,7 +89,7 @@ test('回顾和今日均可修改实际记录，改日期时间正文保留 ID�
   const feed = page.getByRole('region', { name: '当天实际记录', exact: true });
   await feed.getByRole('button', { name: '编辑记录 · 修正后的讨论记录', exact: true }).click();
   await dialog.getByLabel('具体事件', { exact: true }).fill('再次修正正文');
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(form.getByLabel('具体事件', { exact: true })).toHaveValue('下一段尚未保存的工作');
   await expect(feed).toContainText('再次修正正文');
@@ -129,7 +129,7 @@ test('实际记录修改保留冲突草稿，不覆盖外部修改，也拒绝�
     },
   });
   expect(response.ok()).toBe(true);
-  await dialog.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('更改');
   await expect(dialog.getByLabel('具体事件', { exact: true })).toHaveValue('网页里的未保存修改');
   expect(

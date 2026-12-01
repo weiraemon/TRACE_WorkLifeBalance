@@ -54,6 +54,10 @@
 :root[data-surface='android'] .mobile-topbar :is(input[type='date'], input[type='time']) {
   padding: 6px 0;
 }
+:root[data-surface='android'] .review-page > .section-heading input[type='date'] {
+  width: 156px;
+  flex-shrink: 0;
+}
 :root[data-surface='android'] .actual-record-content {
   -webkit-touch-callout: none;
   user-select: none;

@@ -23,8 +23,18 @@ export async function selectTime(scope: Page | Locator, start: string, end: stri
       .click({ modifiers: ['Shift'] });
 }
 export async function associationMode(page: Page) {
-  await page.getByRole('button', { name: '关联模式', exact: true }).first().click();
-  return page.getByRole('dialog', { name: '工作空间 · 关联模式', exact: true });
+  const record = page.locator('[data-actual-id]').first();
+  await record.dispatchEvent('pointerdown', {
+    pointerType: 'touch',
+    button: 0,
+    clientX: 100,
+    clientY: 100,
+  });
+  await record.dispatchEvent('contextmenu');
+  const dialog = page.getByRole('dialog', { name: '工作空间 · 关联模式', exact: true });
+  await expect(dialog).toBeVisible();
+  await record.dispatchEvent('pointerup', { pointerType: 'touch' });
+  return dialog;
 }
 export async function resumeRecording(page: Page) {
   if (await page.locator('html[data-surface="android"]').count()) {
