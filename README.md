@@ -88,51 +88,10 @@
 
 ## 快速开始
 
-Android 使用五入口竖屏界面，笔记整合在工作空间中。实际工作使用半小时时间格录入，保存后展示已做列表，支持从已做或节点两端补充关联。Android 支持本机 Markdown 目录、Wi-Fi 直连与 JSON 增量交换，暂不接入 QQ／微信／AI 服务与后台自动同步。GitHub Release 提供关闭调试的签名 APK，支持覆盖此前相同证书的本地测试版。完整差异见 [Android 功能覆盖](docs/development/android-feature-coverage.md)。开发构建使用 `npm run package:android`，本机配置发行签名后使用 `npm run package:android:release`。电脑手机界面预览与模拟器验收见 [Android 构建、预览与验收](docs/development/android-local.md)。
-
-桌面版需要 **Windows x64 · 本地 NTFS 目录**。
-
-**给普通用户：Electron 桌面版**。解压发布包的整个文件夹，双击 `CHAOS.exe`，点击“浏览文件夹…”选择 Markdown 工作目录。自带 Chromium、Node、Python 和 SQLCipher，无需安装浏览器或运行环境，也无需保留终端。关闭程序会同时停止本地服务和 QQ 自动同步；再次启动自动恢复工作目录。可为 `CHAOS.exe` 创建桌面快捷方式。
-
-桌面版保留工作空间、今日、知识、回顾、Notes、备份、资源打开、QQ、微信和 AI。QQ 初始化入口在“设置 → QQ同步设置 → QQ自动同步全局设置”；运行环境已内置，可自动检测本机 QQ 数据目录并选择账号，初始化成功后自动刷新配置。微信初始化入口在“设置 → 微信同步设置”，需选择本人微信数据目录并保持微信登录。使用 AI 识别时另行配置 API 密钥。
-
-维护者在 Windows x64 上运行 `npm ci`、`npm run package:desktop`，即可在 `releases/` 得到桌面 ZIP 和 SHA-256 校验文件。Electron 的 npm 包由 `npm ci` 安装；运行文件可能在首次使用时下载。打包复用已完整安装的运行时，无需手动准备 Electron ZIP；首次构建仍需下载经过 SHA-256 校验的 Python／SQLCipher。打包成功后自动清理旧产物，本地只保留最新一份；该目录由 Git 忽略。发布时推送与 `package.json` 版本一致的 `v版本号` tag，GitHub Actions 解压并测试实际发布 ZIP 后，将 ZIP 和校验文件上传到对应 GitHub Release；Android 签名 APK 与校验文件在本机验收后附加到同一版本。包不带个人工作目录、目录配置或 QQ／AI 密钥。升级前退出旧服务，再解压新版运行；桌面配置保存在 `%APPDATA%\CHAOS`，升级不必重配。
-
-如果打包出现 `Downloading Electron binary...` 后 `fetch failed`，说明 Electron 运行文件缺失且下载失败。可在 PowerShell 中使用镜像恢复（仍使用 Electron 包自带的官方校验值）：
-
-```powershell
-$env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
-node node_modules/electron/install.js
-npm run package:desktop
-```
-
-该环境变量仅对当前终端有效；无需删除整个 `node_modules`。重新运行 `npm ci` 后，运行文件可能需要从缓存恢复或重新下载。
-
-源码网页版需要 **Node.js ≥ 22.12 · Chrome / Edge**。可双击项目根目录的 `start-chaos.cmd`，或使用下方命令。脚本在缺少依赖时安装，构建当前代码后打开页面；首次安装需要联网。源码启动期间保留终端，按 `Ctrl+C` 停止服务。
-
-页面打开期间会自动重读工作目录，跨天切换到新的今日安排；电脑唤醒或重新激活窗口时立即校准日期并同步。手动查看历史日期时保留选择。空白实际记录表单的默认时间随当前时间更新；开始填写后保留日期、时间和正文，跨天草稿提示历史日期并允许更正，保存或清空后开始新一天的记录。
-
-如果希望手动启动：
-
-```powershell
-npm ci
-npm run build
-npm start
-```
-
-打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)，选择一个 Markdown 工作目录。按 `Ctrl+C` 停止服务。
-
-工作目录只需选择一次：桌面版将地址保存到 `%APPDATA%\CHAOS\workspace.json`，源码网页版保存在项目根目录的 `.chaos.local.json`，下次启动自动恢复；也可在「设置」中切换目录。每位用户保留自己的配置。异常关机留下的进程锁会在确认旧进程已退出后自动回收，正常运行的服务仍受到锁保护。
-
-软件包不携带用户工作内容或本机配置。换一个 EXE 或重新解压仍会读取这台电脑记住的目录路径；真正没有本机目录配置的首次启动会要求选择文件夹。工作正文始终保存在用户选定的 Markdown 目录中。
-
-想先试试看？向一个**空目录**生成当天的示例数据，再在页面中连接该目录：
-
-```powershell
-npx tsx scripts/sample-vault.ts E:\CHAOS-Demo
-```
-
-也可使用仓库中的 `examples/workspace-vault`，其中日期为固定示例日期。
+1. **Windows**：下载并完整解压桌面版 ZIP，双击 `CHAOS.exe`。[下载桌面版](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/latest)
+2. **Android**：下载 APK，安装后打开 CHAOS。[下载 APK](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/latest)
+3. **源码启动**：安装 Node.js 22.12 或更高版本，双击仓库根目录的 `start-chaos.cmd`。
+4. **首次使用**：选择一个本地文件夹作为 Markdown 工作目录，在「工作空间」新建项目和业务线。[使用指南](docs/product/usage.md)
 
 ## 跟着做一次
 
