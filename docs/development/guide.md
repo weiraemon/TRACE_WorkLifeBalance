@@ -13,7 +13,8 @@
 | HTTP 会话与本地打开                       | apps/local-service/src/server.ts                                     |
 | 前端 HTTP 与桌面桥接                      | apps/web/src/platform                                                |
 | 本机工作目录配置                          | apps/local-service/src/local-config.ts、项目根目录 .chaos.local.json |
-| 页面组织与导航状态                        | apps/web/src/pages                                                   |
+| 桌面页面与导航状态                        | apps/web/src/pages                                                   |
+| Android 入口、业务线列表与触摸交互 | apps/web/src/features/mobile |
 | 实际录入、关联选择、已记录列表            | apps/web/src/features/actual                                         |
 | 今日安排、联络侧栏、录入切换              | apps/web/src/features/today                                          |
 | 消息识别与快速新增                        | apps/web/src/features/capture                                        |
@@ -25,7 +26,7 @@
 
 开发模式为同一个本地服务挂载 Vite。默认端口 4317；E2E 用独立端口 4318。构建后运行生产服务，源码变更不会自动重启已有生产服务。
 
-完整目录职责、依赖方向、共享业务与后续手机端持久化约束见[仓库分工与跨端复用](../architecture/repository.md)。共享核心不引用 Node、Electron 或消息接入；界面和 Windows 桌面继续使用现有四页及标准服务，不复制业务规则。
+完整目录职责、依赖方向、共享业务与手机端持久化约束见[仓库分工与跨端复用](../architecture/repository.md)。共享核心不引用 Node、Electron 或消息接入；桌面与手机的页面、字体、表单和交互规范见[界面设计原则](../architecture/frontend.md)。
 
 Windows x64 桌面发布使用 `npm run package:desktop`：前端与统一服务由 esbuild/Vite 构建到 `.desktop/`，Electron Packager 生成 `CHAOS.exe` 并压缩到 `releases/`，同时生成 `SHA256SUMS.txt`。新包和校验文件写完后才清理旧的 CHAOS 打包目录，本地保留最新一份；打包失败保留上次可用产物，无关目录不参与清理。`releases/` 由 Git 忽略，不提交 ZIP 或解压文件。`apps/desktop` 只负责窗口、目录选择、QQ 初始化工具、单实例与子进程生命周期，不实现业务写入。打包不复制本机配置或用户数据。`project-root.ts` 统一定位静态资源和 QQ 脚本，服务包保留 `apps/local-service/src/` 层级。
 
@@ -39,9 +40,9 @@ Windows x64 桌面发布使用 `npm run package:desktop`：前端与统一服务
 
 渲染器启用 sandbox、contextIsolation，关闭 Node 集成；preload 仅暴露目录选择和固定 QQ 初始化入口，并校验调用来自主窗口同源页面。外部 HTTP/HTTPS 链接交给默认浏览器。配置保存在 `%APPDATA%\CHAOS\workspace.json`，浏览器外观缓存位于其 `desktop/` 子目录。关闭窗口先通过进程 IPC 让统一服务退出，服务收到父进程断开也会关闭，释放工作目录锁。桌面默认仍使用 4317 端口，启动前需退出源码服务。
 
-前端沿用 5 秒重读，窗口激活和恢复可见时立即同步，并校准“今日”的日期。自动跨天不重挂录入表单；空白实际表单更新时间，已填写的草稿保持日期时间并提供历史日期提示及更正入口。
+前端定时校准日期，空闲时不轮询目录。窗口激活、恢复可见或手动刷新时读取工作区。自动跨天不重挂录入表单；空白实际表单更新时间，已填写的草稿保持日期时间并提供历史日期提示及更正入口。
 
-[前端架构](../architecture/frontend.md)说明页面、控件、状态与样式的边界。工作读写统一使用标准业务 API，实际录入支持在同一次保存中完成关联节点，前后端契约为 `atlas-lines-27`；受管文件使用固定 UUID 分目录。旧网页工作路由已移除，升级后需重启本地服务并刷新页面，旧目录首次打开会自动转换路径并写入版本标志，之后不再转换或搜索旧目录。
+[前端架构](../architecture/frontend.md)说明页面、控件、状态与样式的边界。工作读写统一使用标准业务 API，在已做列表长按记录可进入关联模式，保存关联时可一并提交完成和批注。前后端契约为 `atlas-lines-27`；受管文件使用固定 UUID 分目录。旧网页工作路由已移除，升级后需重启本地服务并刷新页面，旧目录首次打开会自动转换路径并写入版本标志，之后不再转换或搜索旧目录。
 
 ## 验证
 

@@ -1,6 +1,6 @@
 # 仓库分工与跨端复用
 
-Windows Electron 与网页版继续使用原四页界面。Android 本地版新增 Capacitor 外壳、共享业务运行时与 SAF 文件适配，手机按明确需求使用六入口及独立竖屏页面组合；完成、日期、归属、实际记录、Notes 和 Markdown 规则仍由共享核心维护。用户触发的 JSON 新增／更新增量交换也由共享服务实现，见[交换协议](exchange.md)；不包含自动联网同步。构建与验收见 [Android 本地版](../development/android-local.md)。
+Windows Electron 与网页版共用今日、工作空间和回顾三页。Android 通过 Capacitor、本机运行时与 SAF 适配提供五个手机入口，见[界面设计原则](frontend.md)。完成、日期、归属、实际记录、Notes 和 Markdown 规则仍由共享核心维护。用户触发的 JSON 新增／更新增量交换也由共享服务实现，见[交换协议](exchange.md)；不包含自动联网同步。构建与验收见 [Android 本地版](../development/android-local.md)。
 
 `apps/android/runtime/` 装配共享 WorkspaceService，并继承 Workspace 提供持久化；`apps/android/native/` 只负责系统权限、文件安全、发布恢复与设备能力；`apps/android/web/` 是手机装配入口；`apps/web/src/features/mobile/` 组织手机展示，复用既有表单和查询。手机 UI 不直接导入 Workspace 或原生文件实现。
 
@@ -9,7 +9,7 @@ Windows Electron 与网页版继续使用原四页界面。Android 本地版新�
 本次 Android 接入与后续两端功能共同演进一致，不建立 Android 业务分支。“Windows 界面保持不变”限定本次接入的范围，不冻结后续 Windows 功能或界面开发。
 
 - 新增或修改业务时，先在 `packages/domain` 维护同一份数据与命令契约，在 `packages/workspace` 维护同一份完成、日期、归属、实际记录、Notes 与删除规则；两端调用同一个 WorkspaceService。
-- 可复用的表单、查询与控件继续放在共享前端功能目录。Windows 四页和 Android 六入口是不同的展示组合，不是两套业务模型；新功能按需要接入各自入口，并验证两端。
+- 可复用的表单、查询与控件继续放在共享前端功能目录。Windows 三页和 Android 五入口是不同的展示组合，不是两套业务模型；新功能按需要接入各自入口，并验证两端。
 - 文件授权、目录扫描、可靠发布与恢复、资源打开和生命周期由平台适配层实现。平台能力尚不支持时明确说明，不能在手机页面或原生桥中另写业务规则。
 - 共享核心不得反向导入平台代码；UI 不得直接导入 Windows 或 Android 存储与业务运行时。`npm run check:architecture` 对这些依赖进行检查，`npm run check` 保持共享业务与界面回归，Android 另补构建与平台验收。
 
@@ -21,7 +21,7 @@ Windows Electron 与网页版继续使用原四页界面。Android 本地版新�
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `packages/domain/`                    | 七类记录、校验、日期、完成推导、归属查询、标准业务命令与消息契约                                     | Node／Electron、磁盘访问、页面与业务服务       |
 | `packages/workspace/`                 | 业务命令编排、保存、完成、改期、移动、升线、删除、Markdown 保真更新与 Notes 内容组织                 | 具体操作系统 API、绝对路径、HTTP、QQ／AI 接入  |
-| `apps/web/src/pages/`                 | 工作空间、今日、知识、回顾的页面组合与导航                                                           | 文件读写、另一套完成／改期规则                 |
+| `apps/web/src/pages/`                 | 今日、工作空间、回顾的页面组合与导航                                                           | 文件读写、另一套完成／改期规则                 |
 | `apps/web/src/features/`              | 按功能组织的 React 组件、交互、表单、样式                                                            | Electron 桥接细节和本地服务内部实现            |
 | `apps/web/src/components/`            | 通用 UI 控件                                                                                         | 页面编排或平台文件访问                         |
 | `apps/web/src/api.ts`                 | 界面现有的记录、Notes、删除等调用入口                                                                | 会话 token 管理与 Electron IPC                 |
@@ -47,7 +47,7 @@ Windows Electron 与网页版继续使用原四页界面。Android 本地版新�
 flowchart TD
   UI[web 页面与功能组件] --> Client[api.ts / platform]
   Client --> HTTP[local-service HTTP 入口]
-  Mobile[Android 六入口界面] --> Client
+  Mobile[Android 五入口界面] --> Client
   Client --> Local[Android 本机传输]
   Electron[desktop 外壳] --> HTTP
   HTTP --> Service[workspace / WorkspaceService]
@@ -130,4 +130,4 @@ flowchart TD
 
 `tests/portable-workspace.test.ts` 将共享业务打包为浏览器代码，在仅提供 Web Crypto 和编码 API、没有 Node／DOM 的上下文中运行；另用异步哈希的内存适配器验证 Notes、改期、升线、删除、版本冲突及伴随状态冲突。内存适配器只用于测试，不代表安卓文件安全已经验收。
 
-完成整理后运行 `npm run check`，并构建桌面包、运行 `npm run test:desktop` 验证 Electron 的真实目录选择、四页、保存、QQ 入口和退出恢复。文件安全测试必须在支持 NTFS 硬链接、Junction 与原子重命名的环境运行，不为通过沙箱测试而降低安全断言。
+完成整理后运行 `npm run check`，并构建桌面包、运行 `npm run test:desktop` 验证 Electron 的真实目录选择、三页导航、保存、QQ 入口和退出恢复。文件安全测试必须在支持 NTFS 硬链接、Junction 与原子重命名的环境运行，不为通过沙箱测试而降低安全断言。

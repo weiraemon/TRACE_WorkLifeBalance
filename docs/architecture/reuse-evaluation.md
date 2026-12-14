@@ -1,5 +1,7 @@
 # R0 复用评估
 
+> 本文保留早期选型记录。当前主题、控件和页面以[界面设计原则](frontend.md)为准。回顾时间线只读，目录刷新方式见[开发指南](../development/guide.md)。
+
 核实时间：2026-10-23。数据由 `node scripts/research.mjs` 从官方 GitHub API 取得，原始响应摘要见 [reuse-sources.json](reuse-sources.json)。Star 是核实时点数据，最近 push 不是质量保证；许可证以实际使用版本的包内 LICENSE 为准。以下项目均未归档。
 
 | 官方项目                                                                 |   Star | 最近 push（UTC 日期） | 仓库许可证              | R0 决策与理由                                                                                                                           |

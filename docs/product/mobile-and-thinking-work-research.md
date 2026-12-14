@@ -1,6 +1,6 @@
 # 统一业务动线：手机运行、想法节点与认知工作记录
 
-研究日期：2026-10-25。本文根据当前仓库、官方技术文档和研究论文形成建议，未实现功能、修改 AGENTS.md 或改写真实 Vault。
+研究日期为 2026-10-25。下文描述调研时的界面和方案，当前行为以[使用指南](usage.md)和[界面设计原则](../architecture/frontend.md)为准。
 
 ## 统一原则与最终建议
 
@@ -65,7 +65,7 @@ flowchart LR
 2. 将 api.ts 的 HTTP 操作替换为本地调用。手机不启动 Node HTTP 服务，不要求维持一个常驻后台进程。
 3. 用原生文件桥接实现扫描、严格 UTF-8 读写、串行保存、revision 校验、安全发布、删除、手动快照及导出。Capacitor Filesystem 提供读写和 rename，但其文档没有承诺桌面版现有的完整安全提交语义，需实测，必要时补小段原生安全写入实现。[Filesystem 文档](https://capacitorjs.com/docs/apis/filesystem)
 4. 首版可以使用应用私有持久目录，确保应用内唯一写入者；不能使用缓存目录。提供用户主动导出到共享存储、恢复和换机操作，应用内最多 3 份手动快照。
-5. 关联外部文件使用系统选择器和 URI 授权，不再使用 Windows 路径。已有文件不自动移动或改写。知识页保持清单与打开，独立正文流程负责编辑。
+5. 关联外部文件使用系统选择器和 URI 授权，不再使用 Windows 路径。已有文件不自动移动或改写。资料在工作详情打开，正文编辑见[使用指南](usage.md)。
 6. 验证长按菜单、返回键、软键盘、字体放大、进程被杀、空间不足及签名升级。
 
 不使用 Obsidian 同步，不等于必须放弃 Markdown。应用可以自己维护本地 Markdown 目录，完全不要求安装 Obsidian。若选 SQLite，应明确将数据库变成唯一权威来源、Markdown 仅用于导出，并修订现有原则；不维护两份可写业务事实。Android 的 Room 是本地 SQLite 的一条官方路线，但在 Capacitor 中仍需桥接。[Android Room](https://developer.android.com/training/data-storage/room)
