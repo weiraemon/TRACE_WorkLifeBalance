@@ -104,6 +104,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.project-heading h2 {
+  font-size: 20px;
 }
 .project-title {
   padding: 0;
@@ -126,11 +130,14 @@
   padding-top: 80px;
 }
 .add-todo {
-  font-size: 11px;
+  font-size: 12px;
   border: 0;
   margin: 10px 0 0;
   padding: 4px 0;
-  color: var(--muted);
+  color: var(--accent-strong);
+}
+.add-todo + .add-todo {
+  margin-inline-start: 10px;
 }
 .add-point {
   flex: 0 0 105px;
@@ -141,11 +148,11 @@
   align-items: center;
   justify-content: flex-start;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--paper);
   border: 0;
   padding: 0 5px;
-  color: var(--muted);
+  color: var(--accent-strong);
 }
 .optional-settings {
   border-top: 1px solid var(--line);
@@ -337,8 +344,11 @@
   scrollbar-width: thin;
 }
 .business-track {
-  padding: 20px 0;
+  padding: 12px 0;
   min-width: 0;
+}
+.business-track + .business-track {
+  border-top: 1px solid var(--line);
 }
 .workspace-content [draggable='true'] {
   cursor: grab;
@@ -376,13 +386,15 @@
 }
 .line-title {
   display: block;
+  align-content: safe end;
   height: 48px;
   max-width: 180px;
-  padding: 0;
+  padding: 0 0 6px;
   border: 0;
   background: none;
   text-align: left;
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
   overflow-wrap: anywhere;
   overflow: hidden;
 }
@@ -431,6 +443,7 @@
   border-top: 1px solid var(--priority-color);
 }
 .milestone-point {
+  --point-marker-size: 24px;
   position: relative;
   width: 224px;
   flex: 0 0 224px;
@@ -446,7 +459,7 @@
   background: none;
   color: var(--muted);
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
@@ -461,8 +474,8 @@
   align-items: center;
 }
 .point-dot {
-  width: 24px;
-  height: 24px;
+  width: var(--point-marker-size);
+  height: var(--point-marker-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -471,13 +484,13 @@
 }
 .point-title {
   display: block;
-  min-height: 46px;
+  min-height: 38px;
   border: 0;
   background: none;
   padding: 6px 0 8px;
   text-align: left;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -487,15 +500,15 @@
   list-style: none;
 }
 .todo-rows li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 8px 0;
-  font-size: 12px;
+  display: grid;
+  grid-template-columns: var(--point-marker-size) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 13px;
 }
-.todo-rows li > div {
-  flex: 1;
-  min-width: 0;
+.todo-rows .todo-check {
+  justify-self: center;
 }
 .todo-title {
   display: block;
@@ -658,8 +671,9 @@
 .point-meta {
   height: 48px;
   display: flex;
+  padding-bottom: 6px;
   flex-wrap: wrap;
-  align-content: flex-start;
+  align-content: safe flex-end;
   align-items: baseline;
   gap: 4px 8px;
   overflow: hidden;

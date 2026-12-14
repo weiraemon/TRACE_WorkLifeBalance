@@ -138,11 +138,13 @@ test('悬浮颜色直接调整重要性，不触发完成；日期仅保留右�
     const dot = el.querySelector('.line-importance .importance-dot')!;
     const dotBox = dot.getBoundingClientRect();
     const first = el.querySelector('.milestone-point .point-dot')!.getBoundingClientRect();
+    const todo = el.querySelector('.milestone-point .todo-check')!.getBoundingClientRect();
     return {
       color: getComputedStyle(nodes, '::before').borderTopColor,
       dotColor: getComputedStyle(dot).backgroundColor,
       size: dotBox.width,
       alignment: Math.abs(dotBox.top + dotBox.height / 2 - first.top - first.height / 2),
+      completionColumn: Math.abs(first.left + first.width / 2 - todo.left - todo.width / 2),
       titleAbove: title.bottom <= dotBox.top,
       gap: el.querySelector('.milestone-point')!.getBoundingClientRect().left - origin.right,
       columns: getComputedStyle(el).gridTemplateColumns,
@@ -151,6 +153,7 @@ test('悬浮颜色直接调整重要性，不触发完成；日期仅保留右�
   expect(lineGeometry.color).toBe(lineGeometry.dotColor);
   expect(lineGeometry.size).toBe(13);
   expect(lineGeometry.alignment).toBeLessThan(1);
+  expect(lineGeometry.completionColumn).toBeLessThan(1);
   expect(lineGeometry.titleAbove).toBe(true);
   expect(lineGeometry.gap).toBe(40);
   expect(lineGeometry.columns).toBe('none');

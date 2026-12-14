@@ -9,7 +9,7 @@
   --selected: #dfe6d8;
   --eyebrow: #7a846f;
   --scale-bg: #f6f5ee;
-  --scale-text: #858b7e;
+  --scale-text: #626c60;
   --grid-line: #e7e7dd;
   --grid-minor: #eeeee6;
   --plan-border: #879a80;
@@ -33,7 +33,7 @@
   font-synthesis: none;
   --accent: #a1b49b;
   --accent-strong: #415a42;
-  --muted: #747a71;
+  --muted: #5f695e;
   --line: #e1e2d8;
   --radius: 8px;
   line-height: 1.65;
@@ -47,7 +47,7 @@
   --accent: #a3b7c6;
   --accent-strong: #48657c;
   --accent-hover: #3b566d;
-  --muted: #6f7e88;
+  --muted: #526575;
   --line: #d7e1e8;
   --hover: #e8eef3;
   --nav-text: #627583;
@@ -55,7 +55,7 @@
   --selected: #dce7f0;
   --eyebrow: #748793;
   --scale-bg: #eff3f7;
-  --scale-text: #7d8d99;
+  --scale-text: #586c7c;
   --grid-line: #dfe7ed;
   --grid-minor: #e7edf2;
   --plan-border: #8ca6b9;
@@ -64,7 +64,7 @@
   --detail-bg: #f4f7fa;
   --code-bg: #e7eef4;
   --dialog-border: #cfdce6;
-  --label: #667e90;
+  --label: #536b7d;
   --input-bg: #f8fafc;
   --input-border: #d2dee8;
   --note-bg: #e8eff5;
@@ -79,6 +79,10 @@
 }
 body {
   margin: 0;
+}
+::selection {
+  background: var(--selected);
+  color: var(--text);
 }
 button,
 input,
@@ -240,6 +244,7 @@ nav svg {
   height: 64px;
   padding: 0 36px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
   display: flex;
   align-items: center;
   gap: 24px;
@@ -319,6 +324,16 @@ nav svg {
   margin-left: 0;
   flex: 0 1 240px;
   max-width: 300px;
+  border-radius: var(--radius);
+  background: var(--note-bg);
+}
+.topbar-actions .search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent-strong);
+}
+@media (min-width: 761px) {
+  .topbar-actions .search {
+    padding-inline: 10px;
+  }
 }
 .topbar-actions > .button:not(.icon) {
   flex-shrink: 0;
@@ -424,7 +439,7 @@ nav svg {
   font-size: 12px;
   color: var(--muted);
 }
-.segmented button[aria-pressed='true'] {
+.segmented button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--toggle-bg);
   color: var(--accent-strong);
 }
@@ -509,6 +524,7 @@ input[type='date'] {
 }
 textarea {
   resize: none;
+  caret-color: var(--accent-strong);
   line-height: 1.7;
 }
 input[type='checkbox'] {

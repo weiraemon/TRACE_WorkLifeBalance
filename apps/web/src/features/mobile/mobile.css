@@ -52,13 +52,15 @@
   gap: 8px;
   min-height: 52px;
   padding: max(4px, env(safe-area-inset-top)) 16px 4px;
-  background: var(--paper);
+  background: var(--surface);
+  box-shadow: inset 0 -1px var(--line);
 }
 .mobile-topbar time {
   font:
     14px 'Segoe UI',
     sans-serif;
   font-variant-numeric: tabular-nums;
+  color: var(--accent-strong);
 }
 .mobile-topbar .mobile-today {
   background: none;
@@ -94,6 +96,11 @@
   width: 20px;
   height: 20px;
 }
+@media (max-width: 360px) {
+  .mobile-topbar {
+    gap: 4px;
+  }
+}
 .mobile-main {
   flex: 1;
   min-height: 0;
@@ -108,11 +115,13 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 8px 6px max(8px, env(safe-area-inset-bottom));
   background: var(--surface);
+  box-shadow: inset 0 1px var(--line);
 }
 .mobile-navigation button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   border: 0;
   background: transparent;
@@ -130,6 +139,12 @@
   background: var(--selected);
   color: var(--accent-strong);
   font-weight: 600;
+}
+@media (hover: hover) {
+  .mobile-navigation button:not([aria-current]):hover,
+  .mobile-line-row:hover {
+    background: var(--hover);
+  }
 }
 .mobile-loading {
   padding: 28px 0;
@@ -167,16 +182,18 @@
   min-width: 0;
 }
 .mobile-project {
-  padding: 12px 0 24px;
+  padding: 14px 0 12px;
+  border-top: 1px solid var(--line);
 }
 .mobile-project-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 4px;
 }
 .mobile-project-heading h2 {
-  font-size: 21px;
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
 .mobile-project-heading small {
@@ -199,7 +216,7 @@
   border-radius: 12px;
   background: transparent;
   text-align: left;
-  font-size: 17px;
+  font-size: 16px;
 }
 .mobile-line-row > span:not(.importance-dot) {
   flex: 1;
@@ -246,27 +263,32 @@
   flex-shrink: 0;
 }
 .mobile-node {
-  display: block;
+  --completion-column: 44px;
   padding: 8px 0;
   border-top: 1px solid var(--line);
 }
-.mobile-node-heading {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.mobile-node-name {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  border: 0;
-  background: none;
-  padding: 6px 0;
-  line-height: 1.6;
+.mobile-node-heading,
+.mobile-todos li {
+  display: grid;
+  grid-template-columns: var(--completion-column) minmax(0, 1fr) auto;
+  column-gap: 6px;
+  align-items: start;
 }
 .mobile-node-content {
-  flex: 1;
-  min-width: 0;
+  display: contents;
+}
+.mobile-node-heading > .mobile-todo-check {
+  grid-area: 2 / 1;
+}
+.mobile-node-heading .mobile-node-date {
+  grid-area: 1 / 2;
+  justify-self: start;
+}
+.mobile-node-name {
+  grid-area: 2 / 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 .mobile-node-date {
   display: block;
@@ -275,35 +297,32 @@
   padding: 4px 0;
   color: var(--muted);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   min-height: 32px;
 }
-.mobile-node-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-.mobile-node-name span {
-  font-size: 16px;
-  overflow-wrap: anywhere;
+.mobile-node-name > span {
+  font-weight: 600;
 }
 .mobile-node-name svg {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
+  margin-block-start: 4px;
   color: var(--priority-color);
 }
 .mobile-node-name .mobile-node-tag-dot {
   flex-shrink: 0;
   width: 6px;
   height: 6px;
+  margin: 9px 5px 0;
   border-radius: 50%;
   background: var(--priority-color);
 }
 .mobile-app .mobile-node-heading > .button,
 .dialog .mobile-node-heading > .button {
-  min-height: 36px;
-  min-width: 36px;
+  grid-area: 2 / 3;
+  min-height: 44px;
+  min-width: 44px;
   padding: 8px;
   border: 0;
   background: none;
@@ -311,21 +330,14 @@
 .mobile-todos {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 28px;
-}
-.mobile-pool .mobile-todos {
-  padding-left: 0;
-}
-.mobile-todos li {
-  display: flex;
-  align-items: start;
-  gap: 6px;
+  padding: 0;
 }
 .mobile-todo-check {
-  flex-shrink: 0;
-  width: 28px;
-  min-height: 40px;
-  padding: 10px 4px;
+  display: grid;
+  place-items: center;
+  width: var(--completion-column);
+  min-height: 44px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--priority-color);
@@ -345,15 +357,15 @@
   width: 18px;
   height: 18px;
 }
+.mobile-node-name,
 .mobile-todo-title {
-  flex: 1;
   min-width: 0;
-  padding: 7px 0;
+  padding: 10px 0;
   border: 0;
   background: none;
   text-align: left;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .mobile-todo-title small {
@@ -374,7 +386,7 @@
 }
 .workspace-line-notes > summary {
   padding-block: 14px;
-  color: var(--muted);
+  color: var(--accent-strong);
   cursor: pointer;
 }
 .mobile-display-preference {
@@ -843,19 +855,10 @@
   border-radius: 50%;
 }
 .mobile-app .today-node {
-  background: var(--selected);
-  color: var(--text);
   border-radius: 12px;
-}
-.mobile-app .today-node .today-row,
-.mobile-app .today-node .record-source {
-  color: var(--accent-strong);
 }
 .mobile-app .today-node .today-task > small {
   color: var(--label);
-}
-.mobile-app .today-node.today-row-done .today-task {
-  color: var(--muted);
 }
 [data-surface='android'] .overdue-dialog .overdue-event-list {
   max-height: none;

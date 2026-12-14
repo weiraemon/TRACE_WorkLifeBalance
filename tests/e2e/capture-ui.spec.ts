@@ -181,8 +181,7 @@ test('今日优先显示定时节点，悬浮看全部条目，记一段保留�
       background: getComputedStyle(el).backgroundColor,
       color: getComputedStyle(el.querySelector('.today-row')!).color,
     }));
-  expect(colors.color).toBe('rgb(255, 255, 255)');
-  expect(colors.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(colors).toEqual({ color: 'rgb(65, 90, 66)', background: 'rgb(223, 230, 216)' });
   const nodeButton = list.locator(`[data-space-id="${node.data.id}"] .today-row`);
   await nodeButton.hover();
   const preview = page.getByRole('region', { name: '方案会议的全部待办', exact: true });

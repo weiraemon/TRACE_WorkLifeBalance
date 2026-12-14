@@ -5,8 +5,7 @@
   --mobile-input: #fff;
   --mobile-border: #e3e0d6;
   --mobile-ink: #1f2a24;
-  --mobile-muted: #6b746e;
-  --mobile-placeholder: #9aa19b;
+  --mobile-muted: #566359;
   --mobile-accent: #304d39;
   --mobile-selected-text: #fff;
   --mobile-recorded: #ecede8;
@@ -46,7 +45,7 @@
   --mobile-border: #d7e1e8;
   --mobile-accent: #3b566d;
   --mobile-ink: #22313a;
-  --mobile-muted: #65717a;
+  --mobile-muted: #526575;
   --mobile-recorded: #e8edf0;
 }
 .mobile-app,
@@ -74,7 +73,7 @@
 }
 .mobile-app ::placeholder,
 [data-surface='android'] .dialog ::placeholder {
-  color: var(--mobile-placeholder);
+  color: var(--mobile-muted);
   opacity: 1;
 }
 .mobile-app .button,

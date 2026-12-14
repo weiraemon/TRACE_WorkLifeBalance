@@ -59,6 +59,15 @@ test('手机节点全宽紧凑排列，设置精简说明且桌面保留原说�
       expect((await point.boundingBox())!.width).toBeGreaterThan(width - 80);
       const header = await point.locator('.mobile-node-heading').boundingBox();
       expect(header!.height).toBeLessThan(90);
+      const nodeCheck = (await point
+        .getByRole('checkbox', { name: '完成节点 方案会议' })
+        .boundingBox())!;
+      const todoCheck = (await point
+        .getByRole('checkbox', { name: '完成 找人要材料' })
+        .boundingBox())!;
+      const title = (await point.locator('.mobile-node-name').boundingBox())!;
+      expect(nodeCheck.x + nodeCheck.width / 2).toBeCloseTo(todoCheck.x + todoCheck.width / 2);
+      expect(nodeCheck.y).toBeCloseTo(title.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

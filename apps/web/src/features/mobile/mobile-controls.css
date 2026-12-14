@@ -27,7 +27,8 @@
     input[type='number'],
     textarea
   ):not([list]):not(.node-tag-input) {
-  border: 2px solid var(--mobile-ink);
+  background: var(--mobile-surface);
+  border: 2px solid color-mix(in srgb, var(--mobile-muted) 68%, var(--mobile-border));
 }
 :root[data-surface='android'] :is(.mobile-app, .dialog) :is(input, select, textarea):focus-visible {
   outline: 1px solid var(--mobile-accent);
@@ -43,6 +44,12 @@
 :root[data-surface='android'] .mobile-search {
   border: 0;
   box-shadow: none;
+}
+:root[data-surface='android'] .mobile-search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--mobile-accent);
+}
+:root[data-surface='android'] .mobile-search input:focus-visible {
+  outline: 0;
 }
 :root[data-surface='android'] :is(.mobile-app, .dialog) .date-time-input > input,
 :root[data-surface='android'] .mobile-topbar :is(input[type='date'], input[type='time']),

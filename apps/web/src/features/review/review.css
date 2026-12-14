@@ -251,7 +251,8 @@
 }
 .review-metrics strong {
   font-size: 32px;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--accent-strong);
   font-variant-numeric: tabular-nums;
 }
 .review-metrics strong small {
@@ -259,7 +260,8 @@
   margin-left: 6px;
 }
 .review-metrics span {
-  font-size: 12px;
+  font-family: var(--ui-font);
+  font-size: 13px;
   color: var(--muted);
 }
 .review-charts {
@@ -290,7 +292,8 @@
 }
 .week-bars button span,
 .week-bars small {
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .week-bars i {
@@ -301,10 +304,12 @@
   border-radius: 3px 3px 0 0;
 }
 .week-bars button[aria-pressed='true'] i {
+  background: var(--accent-strong);
   opacity: 1;
 }
 .week-bars button[aria-pressed='true'] {
-  color: var(--text);
+  color: var(--accent-strong);
+  font-weight: 600;
 }
 .allocation {
   margin-top: 22px;
@@ -317,6 +322,8 @@
 }
 .allocation small {
   color: var(--muted);
+  font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .allocation-track {

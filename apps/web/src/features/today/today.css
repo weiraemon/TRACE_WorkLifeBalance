@@ -248,13 +248,6 @@
   background: var(--paper);
   padding-block: 4px;
 }
-@media (hover: hover) {
-  .today-node .today-row:hover,
-  .today-node .record-source:hover {
-    background: transparent;
-    color: white;
-  }
-}
 .today-agenda {
   display: block;
 }
@@ -338,14 +331,14 @@
 
 .today-task > small {
   display: block;
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 11px;
+  line-height: 14px;
   color: var(--muted);
   margin-bottom: 2px;
 }
 .today-task > span {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
 }
 .today-row > time {
@@ -359,23 +352,17 @@
   white-space: nowrap;
 }
 .today-node {
-  background: var(--accent-strong);
-  color: white;
+  background: var(--selected);
+  color: var(--text);
   border-radius: 6px;
   border-bottom: 0;
 }
 .today-node .today-row,
 .today-node .record-source {
-  color: white;
+  color: var(--accent-strong);
 }
-.today-node .today-task > small {
-  color: #ffffffbf;
-}
-.today-node.today-row-done .today-task {
-  color: #ffffffbf;
-}
-.today-node .todo-check {
-  border-color: #ffffff99;
+.today-node .today-task > span {
+  font-weight: 600;
 }
 .record-source {
   border: 0;
@@ -384,7 +371,7 @@
   padding: 4px 0;
   width: 36px;
   flex: 0 0 36px;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 @media (hover: hover) {
@@ -589,6 +576,18 @@
 .today-capture textarea[aria-label='具体事件'] {
   height: 80px;
   min-height: 80px;
+}
+.desktop-app .today-capture textarea[aria-label='具体事件'] {
+  padding-inline: 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+}
+.desktop-app .today-capture textarea[aria-label='具体事件']:focus-visible {
+  border-color: var(--accent-strong);
+  outline: 1px solid var(--accent-strong);
+  outline-offset: 0;
+  box-shadow: none;
 }
 .today-layout .today-capture > .section-heading {
   margin-top: 0;
