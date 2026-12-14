@@ -83,11 +83,11 @@ export function Modal({
       const dialogs = document.querySelectorAll('[role="dialog"]');
       if (dialogs[dialogs.length - 1] !== content.current) return;
       event.stopImmediatePropagation();
-      onClose();
+      (onBack ?? onClose)();
     };
     window.addEventListener('chaos-back', back, true);
     return () => window.removeEventListener('chaos-back', back, true);
-  }, [onClose]);
+  }, [onBack, onClose]);
   useEffect(() => {
     const closePicker = (event: KeyboardEvent) => {
       if (

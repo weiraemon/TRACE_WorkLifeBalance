@@ -8,14 +8,18 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/?ui=android');
 });
 
-test('手机按控件类型统一边框，普通输入与标签候选使用各自样式', async ({ page }) => {
+test('手机标题使用独立字号和底线，标签与日期融入属性行', async ({ page }) => {
   await page.getByRole('button', { name: '工作空间', exact: true }).click();
   await expect(page.locator('input[type="search"]')).toHaveCSS('border-top-width', '0px');
   await page.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await page.getByRole('button', { name: '添加节点', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '新增节点', exact: true });
-  await expect(dialog.getByLabel('标题', { exact: true })).toHaveCSS('border-top-width', '2px');
-  await expect(dialog.getByLabel('节点标签', { exact: true })).toHaveCSS('border-top-width', '1px');
+  const title = dialog.getByLabel('标题', { exact: true });
+  await expect(title).toHaveCSS('border-top-width', '0px');
+  await expect(title).toHaveCSS('border-bottom-width', '1px');
+  await expect(title).toHaveCSS('font-size', '21px');
+  await expect(title).toHaveCSS('font-weight', '600');
+  await expect(dialog.getByLabel('节点标签', { exact: true })).toHaveCSS('border-top-width', '0px');
   await expect(dialog.getByLabel('截止日期', { exact: true })).toHaveCSS('border-top-width', '0px');
   await page.screenshot({ path: 'test-results/mobile-controls.png', animations: 'disabled' });
   await dialog.getByRole('button', { name: '取消', exact: true }).click();
@@ -23,11 +27,11 @@ test('手机按控件类型统一边框，普通输入与标签候选使用各�
   await page.getByRole('button', { name: '待办／节点', exact: true }).click();
   await page.getByRole('button', { name: '类型', exact: true }).click();
   await page.getByRole('option', { name: '节点', exact: true }).click();
-  await expect(page.getByLabel('节点标签', { exact: true })).toHaveCSS('border-top-width', '1px');
-  await expect(page.getByLabel('要做什么', { exact: true })).toHaveCSS('border-top-width', '2px');
+  await expect(page.getByLabel('节点标签', { exact: true })).toHaveCSS('border-top-width', '0px');
+  await expect(page.getByLabel('要做什么', { exact: true })).toHaveCSS('border-top-width', '0px');
   await expect(page.getByRole('button', { name: '类型', exact: true })).toHaveCSS(
     'border-top-width',
-    '1px',
+    '0px',
   );
 });
 

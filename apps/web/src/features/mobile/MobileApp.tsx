@@ -1,24 +1,48 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   GearIcon,
   ArrowLeftIcon,
   ReloadIcon,
   PlusIcon,
   MagnifyingGlassIcon,
+  BarChartIcon,
+  CheckCircledIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  LayersIcon,
+  ListBulletIcon,
+  MixerHorizontalIcon,
+  Pencil2Icon,
+  PersonIcon,
 } from '@radix-ui/react-icons';
 import {
   isSpaceItem,
-  clock,
   localDay,
   timeTotals,
   type Entry,
   type BusinessLine,
   type Snapshot,
 } from '../../../../../packages/domain/index';
-import { contactsForDay, isComplete, lineFor } from '../../../../../packages/domain/workspace';
+import { contactsForDay, isComplete } from '../../../../../packages/domain/workspace';
 import { api, complete, load, removeSpace, save, session } from '../../api';
 import { androidRequest, isAndroid } from '../../platform/android';
-import { ActionButton, Button, DatePicker, EmptyState, ErrorMessage, Modal } from '../../components/ui';
+import {
+  ActionButton,
+  Button,
+  DatePicker,
+  EmptyState,
+  ErrorMessage,
+  Modal,
+} from '../../components/ui';
 import { Appearance, Backup, Connect } from '../settings/VaultSettings';
 import { Exchange } from '../settings/Exchange';
 import { TodayAgenda } from '../today/TodayAgenda';
@@ -49,12 +73,21 @@ const Review = lazy(() =>
   import('../../pages/Review').then((module) => ({ default: module.Review })),
 );
 const destinations = [
-  { id: 'edit', label: '编辑', title: '编辑' },
-  { id: 'done', label: '已做', title: '今日已做' },
-  { id: 'today', label: '待做', title: '今日待做／待联系' },
-  { id: 'workspace', label: '空间', title: '工作空间' },
-  { id: 'review', label: '回顾', title: '回顾' },
+  { id: 'edit', label: '编辑', title: '编辑', icon: Pencil2Icon },
+  { id: 'done', label: '已做', title: '今日已做', icon: CheckCircledIcon },
+  { id: 'today', label: '待做', title: '今日待做／待联系', icon: ListBulletIcon },
+  { id: 'workspace', label: '空间', title: '工作空间', icon: LayersIcon },
+  { id: 'review', label: '回顾', title: '回顾', icon: BarChartIcon },
 ] as const;
+const dateLabel = new Intl.DateTimeFormat('zh-CN', {
+  month: 'long',
+  day: 'numeric',
+  weekday: 'short',
+});
+function displayDate(date: string, today: string) {
+  if (date.slice(0, 4) !== today.slice(0, 4)) return date;
+  return dateLabel.format(new Date(date + 'T12:00:00')).replace('周', ' 周');
+}
 type Page = (typeof destinations)[number]['id'];
 type Route = { page: Page; lineId: string };
 
@@ -72,9 +105,11 @@ export default function MobileApp() {
   const [showOlder, setShowOlder] = useState(
     () => localStorage.getItem('chaos:show-older-completed') === 'true',
   );
-  const [time, setTime] = useState(() =>
-    clock(new Date().getHours() * 60 + new Date().getMinutes()),
-  );
+  const [today, setToday] = useState(localDay());
+  const [showFilter, setShowFilter] = useState(false);
+  const [expandedPerson, setExpandedPerson] = useState('');
+  const editOrigin = useRef<Route>({ page: 'today', lineId: '' });
+  const scrollPositions = useRef(new Map<string, number>());
   const [editor, setEditor] = useState<Editor | null>(null),
     [selected, setSelected] = useState<string | null>(null),
     [deleting, setDeleting] = useState<Entry | null>(null);
@@ -137,15 +172,26 @@ export default function MobileApp() {
     setIsDirty(Boolean(dirty.current.size));
     return true;
   };
-  const navigate = (page: Page, lineId = '', historyEntry = true) => {
+  const navigate = (page: Page, lineId = '', returning = false) => {
     if (!canLeave()) return;
+    if (page === route.page && lineId === route.lineId) {
+      main.current?.scrollTo({ top: 0 });
+      return;
+    }
+    scrollPositions.current.set(route.lineId || route.page, main.current?.scrollTop ?? 0);
+    if (page === 'edit') editOrigin.current = route;
     const next = { page, lineId };
-    if (historyEntry) history.pushState({ chaosMobile: next }, '');
+    if (!isAndroid()) {
+      if (returning) history.replaceState({ chaosMobile: next }, '');
+      else history.pushState({ chaosMobile: next }, '');
+    }
     setRoute(next);
     setSelected(null);
-    setQuery('');
-    main.current?.scrollTo({ top: 0 });
+    return true;
   };
+  useLayoutEffect(() => {
+    main.current?.scrollTo({ top: scrollPositions.current.get(route.lineId || route.page) ?? 0 });
+  }, [route]);
   const openEditor = (next: Editor) => {
     if (canLeave()) {
       if (!next.entry || next.entry.data.id !== selected) setSelected(null);
@@ -155,15 +201,8 @@ export default function MobileApp() {
   const openDetails = (id: string) => {
     if (!canLeave()) return;
     detailScroll.current = main.current?.scrollTop ?? 0;
+    if (!isAndroid()) history.pushState({ chaosMobile: route, detail: id }, '');
     setSelected(id);
-  };
-  const showWork = (id: string) => {
-    if (!snapshot) return;
-    const entry = snapshot.entries.find((entry) => entry.data.id === id);
-    if (!entry || !isSpaceItem(entry.data)) return;
-    const line = lineFor(entry.data, snapshot.entries);
-    navigate('workspace', line?.id ?? '');
-    openDetails(id);
   };
   const toggle = (id: string) =>
     run(async () => {
@@ -211,13 +250,12 @@ export default function MobileApp() {
     let previousDay = localDay(),
       pending = false;
     const refresh = (read = true) => {
-      const now = new Date();
-      setTime(clock(now.getHours() * 60 + now.getMinutes()));
       const today = localDay();
       if (today !== previousDay) {
         const previous = previousDay;
         setDate((date) => (date === previous ? today : date));
         previousDay = today;
+        setToday(today);
       }
       if (!read || document.hidden || pending || operationSnapshot()) return;
       pending = true;
@@ -238,6 +276,20 @@ export default function MobileApp() {
     };
   }, [Boolean(snapshot), reload]);
   const back = () => {
+    const menu = document.querySelector<HTMLButtonElement>(
+      '.mobile-select.is-open .mobile-select-trigger',
+    );
+    if (menu) {
+      menu.click();
+      return;
+    }
+    const popover = CSS.supports('selector(:popover-open)')
+      ? document.querySelector<HTMLElement>('.today-node-preview:popover-open')
+      : null;
+    if (popover) {
+      popover.hidePopover();
+      return;
+    }
     if (deleting) {
       setDeleting(null);
       return;
@@ -247,21 +299,30 @@ export default function MobileApp() {
       return;
     }
     if (selected) {
-      if (canLeave()) setSelected(null);
+      if (!isAndroid() && history.state?.detail) history.back();
+      else if (canLeave()) setSelected(null);
       return;
     }
     if (settings) {
       setSettings(false);
       return;
     }
-    if (route.lineId) navigate(route.page);
-    else if (route.page !== 'today') navigate('today');
+    if (route.lineId) navigate(route.page, '', true);
+    else if (route.page === 'edit')
+      navigate(editOrigin.current.page, editOrigin.current.lineId, true);
+    else if (route.page !== 'today') navigate('today', '', true);
     else if (isAndroid()) void androidRequest('background');
   };
   useEffect(() => {
     const pop = (event: PopStateEvent) => {
-      if (canLeave()) setRoute(event.state?.chaosMobile ?? { page: 'today', lineId: '' });
-      else history.pushState({ chaosMobile: route }, '');
+      if (!canLeave()) {
+        history.pushState({ chaosMobile: route, detail: selected }, '');
+        return;
+      }
+      const next = event.state?.chaosMobile ?? { page: 'today', lineId: '' };
+      if (next.page !== route.page || next.lineId !== route.lineId) setRoute(next);
+      if (event.state?.detail) detailScroll.current = main.current?.scrollTop ?? 0;
+      setSelected(event.state?.detail ?? null);
     };
     const unload = (event: BeforeUnloadEvent) => {
       if (dirty.current.size) {
@@ -269,7 +330,11 @@ export default function MobileApp() {
         event.returnValue = '';
       }
     };
-    window.addEventListener('chaos-back', back);
+    // Both listeners target window. Let the topmost dialog handle this press alone.
+    const systemBack = () => {
+      if (!document.querySelector('.dialog[role="dialog"]')) back();
+    };
+    window.addEventListener('chaos-back', systemBack);
     window.addEventListener('popstate', pop);
     window.addEventListener('beforeunload', unload);
     const escape = (event: KeyboardEvent) => {
@@ -280,15 +345,25 @@ export default function MobileApp() {
     };
     window.addEventListener('keydown', escape);
     return () => {
-      window.removeEventListener('chaos-back', back);
+      window.removeEventListener('chaos-back', systemBack);
       window.removeEventListener('popstate', pop);
       window.removeEventListener('beforeunload', unload);
       window.removeEventListener('keydown', escape);
     };
   });
-  const groups = snapshot ? workspaceGroups(snapshot.entries, archived, '') : [];
-  const lines = groups.flatMap((group) => group.lines);
-  const contacts = snapshot ? contactsForDay(snapshot.entries, date) : [];
+  const lines = useMemo(
+    () =>
+      snapshot && route.lineId
+        ? workspaceGroups(snapshot.entries, archived, '').flatMap((group) => group.lines)
+        : [],
+    [snapshot, archived, route.lineId],
+  );
+  const contacts = useMemo(
+    () => (snapshot && route.page === 'today' ? contactsForDay(snapshot.entries, date) : []),
+    [snapshot, date, route.page],
+  );
+  const worked =
+    snapshot && route.page === 'done' ? timeTotals(snapshot.entries, date, date).total : 0;
   let line = lines.find((line) => line.id === route.lineId);
   if (line && snapshot) previousLine.current = { vaultId: snapshot.vaultId, line };
   if (
@@ -320,12 +395,19 @@ export default function MobileApp() {
     }
   };
   const newActual = (nextSource?: RecordSource) => {
-    if (!canLeave()) return;
+    if (!navigate('edit')) return;
     setEditMode('actual');
     setSource(nextSource);
     setFormVersion((version) => version + 1);
-    navigate('edit');
   };
+  const dated = !selectedEntry && ['today', 'done', 'edit'].includes(route.page);
+  const heading = {
+    today: date === today ? '今日' : '待做',
+    done: '已做',
+    edit: '编辑',
+    workspace: '工作空间',
+    review: '回顾',
+  }[route.page];
   const connection = isAndroid() ? (
     <section className="mobile-connect">
       <h2>工作目录</h2>
@@ -358,26 +440,32 @@ export default function MobileApp() {
   );
   return (
     <div className="mobile-app">
-      <header className="mobile-topbar">
-        {selectedEntry || route.lineId || route.page !== 'today' ? (
+      <header className="mobile-topbar" data-dirty={isDirty}>
+        {selectedEntry || line || route.page !== 'today' ? (
           <Button aria-label="返回" onClick={back}>
             <ArrowLeftIcon />
+            {selectedEntry ? <span>{line?.title ?? heading}</span> : line ? '空间' : null}
           </Button>
         ) : null}
-        <time>{time}</time>
-        <button
-          type="button"
-          className="mobile-today"
-          data-dirty={isDirty}
-          onClick={() => updateDate(localDay())}
-        >
-          今日
-        </button>
-        <DatePicker
-          aria-label="查看日期"
-          value={date}
-          onChange={(event) => updateDate(event.target.value)}
-        />
+        {!selectedEntry && !line && <h1>{heading}</h1>}
+        {dated && (
+          <>
+            <label className="mobile-date">
+              {displayDate(date, today)}
+              <ChevronDownIcon aria-hidden="true" />
+              <DatePicker
+                aria-label="查看日期"
+                value={date}
+                onChange={(event) => updateDate(event.target.value)}
+              />
+            </label>
+            {date !== today && (
+              <button className="mobile-today" onClick={() => updateDate(today)}>
+                今日
+              </button>
+            )}
+          </>
+        )}
         <Button
           aria-label="设置"
           onClick={() => {
@@ -400,12 +488,11 @@ export default function MobileApp() {
           <section className="mobile-detail-page" aria-label="工作详情页面">
             <SpaceDetails
               key={`${selectedEntry.data.id}:${formVersion}`}
+              compact
               entry={selectedEntry}
               snapshot={snapshot}
               edit={openEditor}
-              close={() => {
-                if (canLeave()) setSelected(null);
-              }}
+              close={back}
               run={run}
               reload={reload}
               onDirtyChange={detailDirty}
@@ -444,40 +531,66 @@ export default function MobileApp() {
                   lineId=""
                   setLineId={() => {}}
                   reload={reload}
-                  goWorkspace={showWork}
+                  goWorkspace={openDetails}
                   toggle={(item) => toggle(item.id)}
                   record={(item) =>
                     newActual({ id: item.id, type: item.type, request: Date.now() })
                   }
                 />
-                <section className="mobile-contacts" aria-label="今天联系谁">
-                  <h2>今天联系谁</h2>
-                  {contacts
-                    .flatMap((group) => group.todos)
-                    .map(({ todo, line }) => (
-                      <button
-                        key={todo.id}
-                        className="mobile-contact"
-                        onClick={() => showWork(todo.id)}
-                      >
-                        <strong>
-                          {todo.direction === 'from' ? '等' : '找'} {todo.person}
-                        </strong>
-                        <span>
-                          {todo.title}
-                          <small>{line.title}</small>
-                        </span>
-                      </button>
-                    ))}
-                  {!contacts.length && <p className="hint">没有当天需要联络的事项。</p>}
-                </section>
+                {contacts.length > 0 && (
+                  <section className="mobile-contacts" aria-label="今天联系谁">
+                    <h2>{date === today ? '今天' : '当天'}联系谁</h2>
+                    {contacts.map(({ person, todos }) => {
+                      const waiting = todos.filter(({ todo }) => todo.direction === 'from').length;
+                      const expanded = expandedPerson === person;
+                      return (
+                        <div key={person}>
+                          <button
+                            className="contact-summary"
+                            aria-expanded={expanded}
+                            onClick={() => setExpandedPerson(expanded ? '' : person)}
+                          >
+                            <PersonIcon />
+                            <span>{person}</span>
+                            <small>
+                              {[
+                                todos.length > waiting && `交给对方 ${todos.length - waiting} 项`,
+                                waiting > 0 && `等待 ${waiting} 项`,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </small>
+                            <ChevronRightIcon />
+                          </button>
+                          {expanded &&
+                            todos.map(({ todo, line }) => (
+                              <button
+                                key={todo.id}
+                                className="mobile-contact"
+                                onClick={() => openDetails(todo.id)}
+                              >
+                                {todo.title}
+                                <small>
+                                  {line.title} · {todo.direction === 'from' ? '等' : '找'}
+                                  {person}
+                                </small>
+                              </button>
+                            ))}
+                        </div>
+                      );
+                    })}
+                  </section>
+                )}
               </>
             )}
             {route.page === 'done' && (
               <section className="mobile-done">
-                <p className="mobile-total">
-                  已工作 {(timeTotals(snapshot.entries, date, date).total / 60).toFixed(1)}小时
-                </p>
+                <div className="mobile-total">
+                  <small>{date === today ? '今天' : '当天'}已工作</small>
+                  {worked < 60 ? worked : (worked / 60).toFixed(1)}
+                  <span>{worked < 60 ? '分钟' : '小时'}</span>
+                </div>
+                <h2>工作记录</h2>
                 <ActualRecordList
                   recentId={recentId}
                   entries={snapshot.entries
@@ -502,12 +615,7 @@ export default function MobileApp() {
             )}
             {route.page === 'edit' && (
               <section className="mobile-editor">
-                <div
-                  className="mobile-edit-modes"
-                  data-mode={editMode}
-                  role="group"
-                  aria-label="录入类型"
-                >
+                <div className="mobile-edit-modes" role="group" aria-label="录入类型">
                   {(
                     [
                       { id: 'actual', label: '实际工作' },
@@ -591,16 +699,13 @@ export default function MobileApp() {
                       edit={openEditor}
                       toggle={toggle}
                     />
-                    <details className="workspace-line-notes">
-                      <summary>节点笔记</summary>
-                      <MobileNotes
-                        key={`${snapshot.vaultId}:${line.id}:${formVersion}`}
-                        snapshot={snapshot}
-                        line={line}
-                        reload={reload}
-                        onDirtyChange={notesDirty}
-                      />
-                    </details>
+                    <MobileNotes
+                      key={`${snapshot.vaultId}:${line.id}:${formVersion}`}
+                      snapshot={snapshot}
+                      line={line}
+                      reload={reload}
+                      onDirtyChange={notesDirty}
+                    />
                   </>
                 ) : (
                   <>
@@ -610,19 +715,29 @@ export default function MobileApp() {
                         <input
                           type="search"
                           aria-label="搜索项目和业务线"
-                          placeholder="搜索"
+                          placeholder="搜索项目和业务线"
                           value={query}
                           onChange={(event) => setQuery(event.target.value)}
                         />
+                        <Button
+                          aria-label="筛选项目"
+                          aria-expanded={showFilter}
+                          aria-pressed={archived}
+                          onClick={() => setShowFilter(!showFilter)}
+                        >
+                          <MixerHorizontalIcon />
+                        </Button>
                       </div>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={archived}
-                          onChange={(event) => setArchived(event.target.checked)}
-                        />
-                        包含已结束
-                      </label>
+                      {showFilter && (
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={archived}
+                            onChange={(event) => setArchived(event.target.checked)}
+                          />
+                          包含已结束
+                        </label>
+                      )}
                     </div>
                     <ProjectList
                       snapshot={snapshot}
@@ -638,6 +753,7 @@ export default function MobileApp() {
             {route.page === 'review' && (
               <Suspense fallback={<div className="mobile-loading">正在整理回顾…</div>}>
                 <Review
+                  mobile
                   snapshot={snapshot}
                   date={reviewDate}
                   setDate={setReviewDate}
@@ -651,13 +767,14 @@ export default function MobileApp() {
       </main>
       {!selectedEntry && (
         <nav className="mobile-navigation" aria-label="手机导航">
-          {destinations.map(({ id, label, title }) => (
+          {destinations.map(({ id, label, title, icon: Icon }) => (
             <button
               key={id}
               aria-label={title}
               aria-current={route.page === id ? 'page' : undefined}
               onClick={() => navigate(id)}
             >
+              <Icon aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}

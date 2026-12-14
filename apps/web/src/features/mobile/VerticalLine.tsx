@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { CheckIcon, PlusIcon } from '@radix-ui/react-icons';
+import { CalendarIcon, CheckIcon, PlusIcon } from '@radix-ui/react-icons';
 import {
   localDay,
   type BusinessLine,
@@ -9,12 +9,21 @@ import {
 } from '../../../../../packages/domain/index';
 import {
   compareMilestones,
+  daysAway,
   isComplete,
   shouldHideCompleted,
 } from '../../../../../packages/domain/workspace';
 import { Button } from '../../components/ui';
 import { NodeTagIcon } from '../workspace/NodeTagIcon';
 import type { AssociationSelection, Editor } from '../../types/editor';
+
+function shortDate(date: string | null) {
+  if (!date) return '未定';
+  const days = daysAway(date);
+  if (days === 0) return '今天';
+  if (days === 1) return '明天';
+  return date.slice(0, 4) === localDay().slice(0, 4) ? date.slice(5) : date;
+}
 
 export function VerticalLine({
   snapshot,
@@ -56,6 +65,13 @@ export function VerticalLine({
         : [],
     )
     .sort(compareMilestones);
+  const todosByPoint = new Map(points.map((point) => [point.id, [] as Todo[]]));
+  for (const { data } of snapshot.entries) {
+    if (data.type !== 'todo') continue;
+    const group = todosByPoint.get(data.milestoneId);
+    if (group && visible(data) && (!association || !isComplete(data, snapshot.entries)))
+      group.push(data);
+  }
   return (
     <section
       className="mobile-line-page"
@@ -98,25 +114,21 @@ export function VerticalLine({
         <h1 data-space-id={line.id} tabIndex={0}>
           {line.title}
         </h1>
-        <Button
-          aria-label="添加节点"
-          onClick={() => edit({ type: 'milestone', defaults: { lineId: line.id } })}
-        >
-          <PlusIcon />
-        </Button>
+        {!association && (
+          <Button
+            aria-label="添加节点"
+            onClick={() => edit({ type: 'milestone', defaults: { lineId: line.id } })}
+          >
+            <PlusIcon />
+            节点
+          </Button>
+        )}
       </div>
       <div className="mobile-vertical-track">
         {points.map((point) => {
           const done = isComplete(point, snapshot.entries);
-          const todos = snapshot.entries
-            .flatMap(({ data }) =>
-              data.type === 'todo' &&
-              data.milestoneId === point.id &&
-              visible(data) &&
-              (!association || !isComplete(data, snapshot.entries))
-                ? [data]
-                : [],
-            )
+          const todos = todosByPoint
+            .get(point.id)!
             .sort(
               (a, b) =>
                 a.order - b.order ||
@@ -139,7 +151,11 @@ export function VerticalLine({
                     aria-label={`${association ? '关联节点' : '完成节点'} ${point.title}`}
                     onClick={() => (association ? association.toggle(point.id) : toggle(point.id))}
                   >
-                    {(association ? association.has(point.id) : done) && <CheckIcon />}
+                    {(association ? association.has(point.id) : done) ? (
+                      <CheckIcon />
+                    ) : (
+                      !point.tags[0] && <span className="mobile-node-tag-dot" />
+                    )}
                   </button>
                 )}
                 <div className="mobile-node-content">
@@ -156,7 +172,7 @@ export function VerticalLine({
                         })
                       }
                     >
-                      {point.dueDate ?? '未定'} {point.dueTime}
+                      {shortDate(point.dueDate)} {point.dueTime}
                     </button>
                   )}
                   <button
@@ -165,21 +181,18 @@ export function VerticalLine({
                       association ? !point.pool && association.toggle(point.id) : select(point.id)
                     }
                   >
-                    {!point.pool &&
-                      (point.tags[0] ? (
-                        <NodeTagIcon tag={point.tags[0]} />
-                      ) : (
-                        <span className="mobile-node-tag-dot" />
-                      ))}
+                    {!point.pool && point.tags[0] && <NodeTagIcon tag={point.tags[0]} />}
                     <span>{point.pool ? '待办池' : point.title}</span>
                   </button>
                 </div>
-                <Button
-                  aria-label={`添加 TODO / IDEA · ${point.title}`}
-                  onClick={() => edit({ type: 'todo', defaults: { milestoneId: point.id } })}
-                >
-                  <PlusIcon />
-                </Button>
+                {!association && (
+                  <Button
+                    aria-label={`添加 TODO / IDEA · ${point.title}`}
+                    onClick={() => edit({ type: 'todo', defaults: { milestoneId: point.id } })}
+                  >
+                    <PlusIcon />
+                  </Button>
+                )}
               </div>
               <ul className="mobile-todos">
                 {todos.map((todo) => {
@@ -223,7 +236,13 @@ export function VerticalLine({
                             })
                           }
                         >
-                          {todo.dueDate ?? point.dueDate ?? '未定'}
+                          {todo.dueDate ? (
+                            shortDate(todo.dueDate)
+                          ) : point.dueDate ? (
+                            <CalendarIcon aria-hidden="true" />
+                          ) : (
+                            '未定'
+                          )}
                         </button>
                       )}
                     </li>

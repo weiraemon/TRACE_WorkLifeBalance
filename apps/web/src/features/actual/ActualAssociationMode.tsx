@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { activeLines } from '../../../../../packages/domain/workspace';
 import type { Entry, Snapshot } from '../../../../../packages/domain/index';
 import { save } from '../../api';
-import { ActionButton, Button, ErrorMessage, Field, Modal } from '../../components/ui';
+import { ActionButton, ErrorMessage, Field, Modal } from '../../components/ui';
 import { Workspace } from '../../pages/Workspace';
 import { ProjectList } from '../mobile/ProjectList';
 import { VerticalLine } from '../mobile/VerticalLine';
@@ -52,6 +52,7 @@ export function ActualAssociationMode({
       title="工作空间 · 关联模式"
       className="association-workspace-dialog"
       onClose={() => !busy && close()}
+      onBack={mobile && line ? () => !busy && setLineId('') : undefined}
     >
       <div className="association-mode-bar">
         <Field label="实际记录">
@@ -73,7 +74,6 @@ export function ActualAssociationMode({
           {mobile ? (
             line ? (
               <>
-                <Button onClick={() => setLineId('')}>返回业务线</Button>
                 <VerticalLine
                   snapshot={snapshot}
                   line={line}
@@ -92,7 +92,6 @@ export function ActualAssociationMode({
                 query=""
                 archived={false}
                 select={(line) => setLineId(line.id)}
-                edit={() => {}}
               />
             )
           ) : (

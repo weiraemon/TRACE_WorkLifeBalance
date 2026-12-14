@@ -15,6 +15,49 @@ const nav = (page: import('@playwright/test').Page, name: string) =>
     .getByRole('button', { name, exact: true })
     .click();
 
+test('从当天待办进入详情只需返回一次，保留位置和快捷操作', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 360 });
+  const row = page
+    .locator('.today-item-row')
+    .filter({ has: page.getByRole('checkbox', { name: '完成 验证替代解释', exact: true }) });
+  await expect(page.locator('.overdue-prompt')).toHaveCount(0);
+  await expect(row.locator('.today-task > span')).toHaveCSS('line-height', '24px');
+  await expect(row.getByRole('button', { name: '修改日期 · 验证替代解释' })).toBeVisible();
+  await expect(row.getByRole('button', { name: '记一段 · 验证替代解释' })).toBeVisible();
+  await row.scrollIntoViewIfNeeded();
+  const main = page.locator('.mobile-main');
+  const scroll = await main.evaluate((el) => el.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
+  await row.locator('.today-row').click();
+  await expect(page.locator('.mobile-detail-page')).toBeVisible();
+  await expect(page.getByLabel('正文', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event('chaos-back')));
+  await expect(row).toBeVisible();
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(scroll);
+});
+
+test('小屏切换日期后标题保持单行，输入区可以完整滚到操作栏上方', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.getByLabel('查看日期', { exact: true }).fill('2024-12-31');
+  await nav(page, '编辑');
+  const heading = page.locator('.mobile-topbar h1');
+  await expect(heading).toHaveText('编辑');
+  expect((await heading.boundingBox())!.height).toBeLessThan(48);
+  expect(
+    await page.locator('.mobile-topbar').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  const field = page.getByLabel('具体事件', { exact: true });
+  await field.fill('整理当天内容');
+  await page.locator('.mobile-editor .form-actions').scrollIntoViewIfNeeded();
+  const box = (await field.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(
+    (await page.locator('.mobile-editor .form-actions').boundingBox())!.y,
+  );
+});
+
 test('五个入口、项目清单和竖向业务线共享数据，滑动切线有等价键盘操作', async ({ page }) => {
   const data = await snapshot(page);
   const project = data.entries.find((entry) => entry.data.type === 'project')!;
@@ -90,6 +133,9 @@ test('实际录入和已做分开，保存关联与本次完成仍联合发布',
   await selectTime(page, '09:00', '10:00');
   await page.getByRole('button', { name: '保存', exact: true }).click();
   const mode = await associationMode(page);
+  await mode.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
+  await expect(mode.getByRole('button', { name: '返回上级菜单' })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('chaos-back')));
   await mode.getByRole('button', { name: '打开业务线 论文研究', exact: true }).click();
   await mode.getByRole('checkbox', { name: '关联条目 找人要材料', exact: true }).check();
   await mode.getByLabel('本次完成 找人要材料', { exact: true }).check();
@@ -176,7 +222,7 @@ test('窄屏时间格、描边输入和日期支持两种主题与无衬线正�
         true,
       );
     }
-    await expect(page.getByLabel('具体事件', { exact: true })).toHaveCSS('border-top-width', '2px');
+    await expect(page.getByLabel('具体事件', { exact: true })).toHaveCSS('border-top-width', '1px');
     await expect(page.getByLabel('查看日期', { exact: true })).toHaveCSS(
       'background-color',
       'rgba(0, 0, 0, 0)',
@@ -196,8 +242,11 @@ test('窄屏时间格、描边输入和日期支持两种主题与无衬线正�
   const calendar = await date.boundingBox();
   expect(Math.abs(week!.y + week!.height / 2 - calendar!.y - calendar!.height / 2)).toBeLessThan(2);
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('.review-page')).toHaveCSS('font-family', /Arial/);
+  await expect(page.locator('.review-page')).toHaveCSS('font-family', /system-ui/);
   await page.screenshot({ path: 'test-results/mobile-review-redesign.png' });
+  await expect(page.locator('.daily-timeline')).toHaveCount(0);
+  await page.locator('.mobile-review-timeline > summary').click();
+  await expect(page.locator('.daily-timeline')).toBeVisible();
 });
 
 test('手机直接改时间、方框完成，紧凑属性直接删除并保留点击批注', async ({ page }) => {

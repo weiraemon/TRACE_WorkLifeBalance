@@ -171,6 +171,7 @@ export function NotesContent({
             <textarea
               disabled={!loadedRevision}
               rows={8}
+              placeholder={compact ? '写下进展、想法或下一步…' : undefined}
               value={body}
               onChange={(event) => change(event.target.value)}
             />

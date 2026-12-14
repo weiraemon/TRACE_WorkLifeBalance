@@ -15,7 +15,9 @@ export function SpaceDetails({
   run,
   reload,
   onDirtyChange,
+  compact = false,
 }: {
+  compact?: boolean;
   entry: Entry;
   snapshot: Snapshot;
   edit: (e: Editor) => void;
@@ -111,6 +113,7 @@ export function SpaceDetails({
       ) : line ? (
         <NotesContent
           draftScope={snapshot.root}
+          compact={compact}
           key={snapshot.vaultId + item.id}
           id={item.id}
           revision={note?.revision}

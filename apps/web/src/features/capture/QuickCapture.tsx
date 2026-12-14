@@ -208,9 +208,8 @@ export function QuickCapture({
       aria-label="快速创建 TODO / IDEA"
     >
       <h2 className="capture-recognition-heading">自动匹配与识别</h2>
-      {!mobile && pasteCapture}
-      {mobile && pasteCapture}
       {mobile && <div className="mobile-form-title">{titleField}</div>}
+      {pasteCapture}
       <div className="quick-capture-controls">
         {mobile ? (
           <>

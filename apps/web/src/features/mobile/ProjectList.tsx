@@ -1,4 +1,4 @@
-import { PlusIcon } from '@radix-ui/react-icons';
+import { ChevronRightIcon, PlusIcon } from '@radix-ui/react-icons';
 import type { BusinessLine, Snapshot } from '../../../../../packages/domain/index';
 import { Button, EmptyState } from '../../components/ui';
 import { ImportanceDot } from '../../components/Importance';
@@ -16,7 +16,7 @@ export function ProjectList({
   query: string;
   archived: boolean;
   select: (line: BusinessLine) => void;
-  edit: (editor: Editor) => void;
+  edit?: (editor: Editor) => void;
 }) {
   const groups = workspaceGroups(snapshot.entries, archived, query.toLowerCase());
   return (
@@ -34,6 +34,15 @@ export function ProjectList({
               {project.title}
               {project.completedAt && <small> · 已结束</small>}
             </h2>
+            {edit && (
+              <Button
+                className="mobile-add-line"
+                aria-label={`添加业务线 · ${project.title}`}
+                onClick={() => edit({ type: 'workline', defaults: { projectId: project.id } })}
+              >
+                <PlusIcon />
+              </Button>
+            )}
           </div>
           <div className="mobile-project-lines">
             {lines.map((line) => (
@@ -47,22 +56,18 @@ export function ProjectList({
                 <ImportanceDot value={line.importance} />
                 <span>{line.title}</span>
                 {line.completedAt && <small>已结束</small>}
+                <ChevronRightIcon aria-hidden="true" />
               </button>
             ))}
-            <Button
-              className="mobile-add-line"
-              aria-label={`添加业务线 · ${project.title}`}
-              onClick={() => edit({ type: 'workline', defaults: { projectId: project.id } })}
-            >
-              <PlusIcon />
-            </Button>
           </div>
         </section>
       ))}
-      <Button className="mobile-primary-add" onClick={() => edit({ type: 'project' })}>
-        <PlusIcon />
-        新建项目
-      </Button>
+      {edit && (
+        <Button className="mobile-primary-add" onClick={() => edit({ type: 'project' })}>
+          <PlusIcon />
+          新建项目
+        </Button>
+      )}
     </div>
   );
 }

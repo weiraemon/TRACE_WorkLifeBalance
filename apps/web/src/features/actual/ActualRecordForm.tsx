@@ -53,6 +53,16 @@ export function ActualRecordForm({
   );
   const [wasEdited, setEdited] = useDraftState(draftKey + ':edited', false);
   const edited = useRef(wasEdited || Boolean(description));
+  // Only blank mobile forms need to advance at the next half-hour boundary.
+  const currentSlot = Math.floor(minute / 30);
+  const [, setSlot] = useState(currentSlot);
+  useEffect(() => {
+    if (!mobile || !embedded || wasEdited || old) return;
+    const next = new Date();
+    next.setMinutes(next.getMinutes() < 30 ? 30 : 60, 0, 0);
+    const timer = setTimeout(() => setSlot((currentSlot + 1) % 48), next.getTime() - Date.now());
+    return () => clearTimeout(timer);
+  }, [mobile, embedded, wasEdited, old, currentSlot]);
   const selection = useActualAssociations(snapshot, old, source, draftKey);
   const associationState = JSON.stringify([
     selection.itemIds,
@@ -144,7 +154,7 @@ export function ActualRecordForm({
         {embedded && date !== localDay() && (
           <p className={`capture-date${date !== localDay() ? ' historical-date' : ''}`}>
             记录日期 · {date}
-            {date !== localDay() && <strong>正在记录历史日期</strong>}
+            <strong>{mobile && date > localDay() ? '正在记录未来日期' : '正在记录历史日期'}</strong>
           </p>
         )}
         <HalfHourGrid

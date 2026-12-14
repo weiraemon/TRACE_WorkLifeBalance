@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Pencil2Icon } from '@radix-ui/react-icons';
 import type { Snapshot, SpaceItem } from '../../../../../packages/domain/index';
 import { isComplete, type MilestoneContext } from '../../../../../packages/domain/workspace';
 
@@ -88,7 +89,7 @@ export function TodayNodeRow({
           aria-label={`记一段 · ${milestone.title}`}
           onClick={record}
         >
-          记一段
+          {schedule ? <Pencil2Icon aria-hidden="true" /> : '记一段'}
         </button>
       )}
       <div

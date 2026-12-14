@@ -199,7 +199,7 @@ export function WorkItemForm({
         className="node-tag-input"
         value={tags}
         onChange={(e) => setTags(e.target.value)}
-        placeholder="会议，报告，专注…"
+        placeholder={compact ? '如会议、报告' : '会议，报告，专注…'}
       />
       <datalist id="node-tags">
         {knownTags.map((tag) => (

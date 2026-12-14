@@ -1,21 +1,28 @@
 import type { ReviewData } from './reviewData';
 export function ReviewOverview({
   data,
+  mobile = false,
   date,
   setDate,
 }: {
   data: ReviewData;
+  mobile?: boolean;
   date: string;
   setDate: (date: string) => void;
 }) {
   const { totals, completed, actuals, days, max } = data;
+  const useMinutes = mobile && totals.total < 60;
+  const duration = (minutes: number, short = false) =>
+    mobile && minutes < 60
+      ? `${minutes} ${short ? '分' : '分钟'}`
+      : `${(minutes / 60).toFixed(1)} h`;
   return (
     <>
       <section className="review-metrics" aria-label="本周概况">
         <div>
           <strong>
-            {(totals.total / 60).toFixed(1)}
-            <small>h</small>
+            {useMinutes ? totals.total : (totals.total / 60).toFixed(1)}
+            <small>{useMinutes ? '分钟' : 'h'}</small>
           </strong>
           <span>实际投入</span>
         </div>
@@ -39,7 +46,7 @@ export function ReviewOverview({
                 aria-pressed={date === day.date}
                 onClick={() => setDate(day.date)}
               >
-                <span>{(day.minutes / 60).toFixed(1)} h</span>
+                <span>{mobile && !day.minutes ? '' : duration(day.minutes, true)}</span>
                 <i style={{ height: `${Math.max(2, (day.minutes / max) * 120)}px` }} />
                 <small>{['一', '二', '三', '四', '五', '六', '日'][index]}</small>
               </button>
@@ -54,7 +61,7 @@ export function ReviewOverview({
               <div className="allocation" key={title}>
                 <div>
                   <span>{title}</span>
-                  <small>{(minutes / 60).toFixed(1)} h</small>
+                  <small>{duration(minutes)}</small>
                 </div>
                 <div className="allocation-track">
                   <i style={{ width: `${totals.total ? (minutes / totals.total) * 100 : 0}%` }} />

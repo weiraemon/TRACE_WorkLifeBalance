@@ -8,8 +8,10 @@ export function OverdueEvents({
   snapshot,
   date,
   reload,
+  hideEmpty = false,
 }: {
   snapshot: Snapshot;
+  hideEmpty?: boolean;
   date: string;
   reload: () => Promise<void>;
 }) {
@@ -18,7 +20,7 @@ export function OverdueEvents({
   const [error, setError] = useState('');
   const today = localDay();
   const overdue = overdueMilestones(snapshot.entries, today);
-  if (date !== today) return null;
+  if (date !== today || (hideEmpty && !overdue.length && !open)) return null;
 
   const update = async (id: string, targetDate: string) => {
     const context = overdue.find(({ milestone }) => milestone.id === id);

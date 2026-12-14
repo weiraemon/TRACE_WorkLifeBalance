@@ -1,11 +1,11 @@
 import type { Snapshot } from '../../../../../packages/domain/index';
 import type { ReviewData } from './reviewData';
-export function ReviewNotes({ data, snapshot }: { data: ReviewData; snapshot: Snapshot }) {
+export function ReviewNotes({ data, snapshot, mobile = false }: { data: ReviewData; snapshot: Snapshot; mobile?: boolean }) {
   const { completed, week } = data;
   return (
     <>
       {completed.length > 0 && (
-        <details className="review-completed" open>
+        <details className="review-completed" open={!mobile}>
           <summary>本周完成 · {completed.length}</summary>
           <ul>
             {completed.map((c) => (

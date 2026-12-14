@@ -47,25 +47,25 @@ test('移动端新增分组、单一主操作、自定义日期和成功提示',
   await expect(page.locator('.mobile-save-feedback').filter({ hasText: '已保存' })).toBeVisible();
 });
 
-test('原有时间格与紧凑录入、时间摘要共存', async ({ page }) => {
+test('八列半小时时间格与紧凑录入、时间摘要共存', async ({ page }) => {
   await page.getByRole('button', { name: '编辑', exact: true }).click();
   const grid = page.getByRole('group', { name: '一天的 48 个半小时', exact: true });
   await expect(grid.locator('button')).toHaveCount(48);
   await expect(grid.locator('.time-period')).toHaveCount(0);
   await expect(grid).not.toHaveClass(/mobile-time-grid/);
-  await expect(grid.locator('button').first()).toHaveCSS('border-radius', '4px');
-  await expect(grid.locator('button').first()).toHaveCSS('font-size', '11px');
+  await expect(grid.locator('button').first()).toHaveCSS('border-radius', '7px');
+  await expect(grid.locator('button').first()).toHaveCSS('font-size', '12px');
   await selectTime(page, '13:00', '14:00');
   await expect(page.getByLabel('已选时间', { exact: true })).toHaveText('13:00–14:00 · 60 分钟');
   await expect(grid.locator('button[aria-pressed="true"]')).toHaveCount(2);
   await expect(grid.locator('button[aria-pressed="true"]').first()).toHaveCSS(
     'background-color',
-    'rgb(65, 90, 66)',
+    'rgb(38, 95, 73)',
   );
   await expect(page.getByLabel('具体事件', { exact: true })).toHaveAttribute('rows', '3');
   for (const width of [320, 390, 640]) {
     await page.setViewportSize({ width, height: 844 });
-    expect((await grid.locator('button').first().boundingBox())!.height).toBe(34);
+    expect((await grid.locator('button').first().boundingBox())!.height).toBe(38);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

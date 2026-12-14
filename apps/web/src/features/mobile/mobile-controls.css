@@ -7,39 +7,82 @@
   width: 100%;
   max-width: 100%;
   min-height: var(--mobile-action-height);
-  padding: var(--mobile-space-1) var(--mobile-space-2);
-  background: transparent;
-  border: 1px solid var(--mobile-border);
-  border-radius: 10px;
+  padding: 11px 14px;
+  background: var(--mobile-fill);
+  border: 1px solid transparent;
+  border-radius: var(--mobile-radius-input);
   color: var(--mobile-ink);
-  font: var(--mobile-text-body)/1.6 var(--mobile-font-body);
+  font: var(--mobile-text-body)/1.5 var(--mobile-font-body);
   box-shadow: none;
+  scroll-margin-block: 76px;
 }
-/* Free-text entry has a stronger outline than selection controls. */
-:root[data-surface='android']
-  :is(.mobile-app, .dialog)
-  :is(
-    input:not([type]),
-    input[type='text'],
-    input[type='password'],
-    input[type='url'],
-    input[type='email'],
-    input[type='number'],
-    textarea
-  ):not([list]):not(.node-tag-input) {
-  background: var(--mobile-surface);
-  border: 2px solid color-mix(in srgb, var(--mobile-muted) 68%, var(--mobile-border));
+:root[data-surface='android'] :is(.mobile-app, .dialog) textarea {
+  line-height: 1.65;
 }
 :root[data-surface='android'] :is(.mobile-app, .dialog) :is(input, select, textarea):focus-visible {
-  outline: 1px solid var(--mobile-accent);
-  outline-offset: 0;
+  outline: none;
   border-color: var(--mobile-accent);
-  box-shadow: none;
+  background: var(--mobile-input);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mobile-accent) 9%, transparent);
+}
+:root[data-surface='android'] :is(.mobile-app, .dialog) .mobile-form-title .field input {
+  font-size: 21px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--mobile-border);
+  padding: 12px 0;
+  background: transparent;
+  min-height: 56px;
+}
+:root[data-surface='android'] :is(.mobile-app, .dialog) .mobile-form-title .field input:focus {
+  border-bottom-color: var(--mobile-accent);
+  box-shadow: 0 1px var(--mobile-accent);
+}
+:root[data-surface='android'] .mobile-app .notes-content .field textarea {
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.75;
+  box-shadow: inset 0 -1px var(--mobile-border);
+  caret-color: var(--mobile-accent);
+}
+:root[data-surface='android'] .mobile-app .notes-content .field textarea:focus {
+  box-shadow: inset 0 -2px var(--mobile-accent);
+}
+.mobile-form-title input::placeholder {
+  font-weight: 400;
+}
+:root[data-surface='android']
+  :is(.mobile-form-common, .mobile-capture-form)
+  .field:not(:where(.mobile-form-title .field))
+  > :is(select, input):not([type='checkbox']) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding-inline: 0;
+  text-align: right;
+}
+:root[data-surface='android']
+  :is(.mobile-form-common, .mobile-capture-form)
+  .field:not(:where(.mobile-form-title .field))
+  > select:not([type='checkbox']) {
+  padding-right: 24px;
+  text-align-last: right;
+}
+:root[data-surface='android']
+  :is(.mobile-form-common, .mobile-capture-form)
+  .field:not(:where(.mobile-form-title .field))
+  > :is(input, select):focus-visible {
+  box-shadow: inset 0 -1px var(--mobile-accent);
 }
 :root[data-surface='android'] :is(.mobile-app, .dialog) input[type='search'] {
   border: 0;
   border-radius: 0;
   padding: 6px 0;
+  background: transparent;
+  box-shadow: none;
 }
 :root[data-surface='android'] .mobile-search {
   border: 0;
@@ -62,12 +105,18 @@
   padding: 6px 0;
 }
 :root[data-surface='android'] .review-page > .section-heading input[type='date'] {
-  width: 156px;
-  flex-shrink: 0;
+  width: 150px;
+  padding: 4px 0;
+  flex-shrink: 1;
+  font-size: 14px;
 }
 :root[data-surface='android'] .actual-record-content {
   -webkit-touch-callout: none;
   user-select: none;
+}
+:root[data-surface='android'] .dialog .association-mode-bar select:not([type='checkbox']) {
+  padding-right: 28px;
+  text-overflow: ellipsis;
 }
 .mobile-select {
   position: relative;
@@ -76,16 +125,18 @@
 .mobile-select-trigger {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 12px;
   width: 100%;
   min-height: 48px;
-  padding: 8px 12px;
-  border: 1px solid var(--mobile-border);
+  padding: 8px 4px;
+  border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--mobile-ink);
   font: inherit;
-  text-align: left;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .mobile-select.is-open .mobile-select-trigger {
   border-radius: 10px 10px 0 0;
@@ -109,10 +160,10 @@
   left: 0;
   right: 0;
   padding: 4px 0;
-  overflow: hidden;
+  max-height: min(35dvh, 300px);
+  overflow: auto;
   border: 1px solid var(--mobile-border);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
+  border-radius: 12px;
   background: var(--mobile-bg);
   box-shadow: 0 8px 18px #1f2a241c;
 }
@@ -128,5 +179,5 @@
   text-align: left;
 }
 .mobile-select-menu button[aria-selected='true'] {
-  background: var(--mobile-recorded);
+  background: var(--mobile-tint);
 }
