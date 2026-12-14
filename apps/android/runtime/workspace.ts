@@ -1,7 +1,14 @@
 import { Workspace } from '../../../packages/workspace/workspace';
 import { decodeNote, localizeNote } from '../../../packages/workspace/markdown';
 import { changesSchema, type FileChange } from '../../../packages/workspace/file-change';
-import { validateChange, type Entry, type Snapshot } from '../../../packages/domain/index';
+import {
+  isSpaceItem,
+  parseRecord,
+  recordContract,
+  validateChange,
+  type Entry,
+  type Snapshot,
+} from '../../../packages/domain/index';
 import { layoutPath, recordPath } from '../../../packages/workspace/layout';
 
 export type NativeCall = <T>(method: string, input?: unknown) => Promise<T>;
@@ -20,6 +27,7 @@ export class AndroidWorkspace extends Workspace {
   private lastScan?: { fingerprint: string; snapshot: Snapshot };
   private decodedFiles = new Map<string, { revision: string; entry: Entry | null }>();
   private sources = new Map<string, string>();
+  private lastYield = 0;
   constructor(
     readonly directory: DirectorySession,
     readonly native: NativeCall,
@@ -29,8 +37,10 @@ export class AndroidWorkspace extends Workspace {
   }
   override async progress(phase: string, completed: number, total: number) {
     this.report?.(phase, completed, total);
-    if (completed % 20 === 0 || completed === total)
+    if (performance.now() - this.lastYield >= 16 || completed === total) {
       await new Promise((resolve) => setTimeout(resolve, 0));
+      this.lastYield = performance.now();
+    }
   }
   protected serialized<T>(fn: () => Promise<T>): Promise<T> {
     const result = this.tail.then(async () => {
@@ -54,6 +64,67 @@ export class AndroidWorkspace extends Workspace {
     );
     return this.rememberSnapshot(await this.decodeFiles(files));
   }
+  protected override async scanIndex() {
+    if (!this.lastScan) await this.restoreHeaders();
+    const known = Object.fromEntries(
+      [...this.decodedFiles].map(([path, file]) => [path, file.revision]),
+    );
+    const files = await this.call<ScannedFile[]>('scan', { known });
+    // An index response can contain just frontmatter. Never cache it as an original.
+    if (!files.some((file) => file.path === layoutPath))
+      for (const file of files)
+        if (file.source !== undefined) this.sources.set(file.path, file.source);
+    const snapshot = this.rememberSnapshot(await this.decodeFiles(files));
+    if (
+      files.some((file) => file.source !== undefined) ||
+      Object.keys(known).length !== this.decodedFiles.size
+    )
+      void this.cacheHeaders(snapshot);
+    return snapshot;
+  }
+  // A disposable parser cache, never an initial Snapshot. Native must still
+  // enumerate the file and return the same byte SHA-256 before we reuse a row.
+  private async restoreHeaders() {
+    try {
+      const cache = await caches.open('chaos-headers');
+      const response = await cache.match('/last-index');
+      if (!response) return;
+      const json = await response.text();
+      if (response.headers.get('digest') !== (await this.contentHash(json))) return;
+      const { root, contract, rows } = JSON.parse(json);
+      if (root !== this.directory.root || contract !== recordContract) return;
+      for (const row of rows) {
+        const data = parseRecord(row.data);
+        if (!/^[a-f0-9]{64}$/.test(row.revision)) continue;
+        const entry = { path: recordPath(data.id), revision: row.revision, data };
+        this.decodedFiles.set(entry.path, { revision: entry.revision, entry });
+      }
+    } catch {
+      this.decodedFiles.clear();
+    }
+  }
+  private async cacheHeaders(snapshot: Snapshot) {
+    try {
+      const cache = await caches.open('chaos-headers');
+      const rows = snapshot.entries.flatMap(({ data, revision, path }) =>
+        path === recordPath(data.id) &&
+        (isSpaceItem(data) || (data.type === 'resource' && data.noteId === data.id))
+          ? [{ data, revision }]
+          : [],
+      );
+      const json = JSON.stringify({ root: snapshot.root, contract: recordContract, rows });
+      if (snapshot.issues.length || json.length > 1024 * 1024 || !rows.length) {
+        await cache.delete('/last-index');
+        return;
+      }
+      await cache.put(
+        '/last-index',
+        new Response(json, { headers: { digest: await this.contentHash(json) } }),
+      );
+    } catch {
+      // A missing cache or low storage must not affect the directory or drafts.
+    }
+  }
   private async decodeFiles(files: ScannedFile[]): Promise<Snapshot> {
     const fingerprint = JSON.stringify(
       files.map(({ path, directory, revision, error }) => [path, directory, revision, error]),
@@ -67,11 +138,12 @@ export class AndroidWorkspace extends Workspace {
       if (index % 20 === 0) await this.progress('正在解析工作目录', index, files.length);
       try {
         if (file.error) throw new Error(file.error);
-        if (file.source === undefined) continue;
+        if (file.source === undefined && !file.revision) continue;
         const cached = this.decodedFiles.get(file.path);
         let entry: Entry | null;
         if (file.revision && cached?.revision === file.revision) entry = cached.entry;
         else {
+          if (file.source === undefined) throw new Error('缺少已核验的文件内容，请重新加载');
           const note = decodeNote(file.source);
           entry = note ? { data: note.data, path: file.path, revision: file.revision! } : null;
         }

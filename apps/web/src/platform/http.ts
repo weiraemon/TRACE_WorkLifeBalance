@@ -43,7 +43,9 @@ export async function api<T>(route: string, body?: unknown): Promise<T> {
   if (route === 'connect') vaultId = value.vaultId;
   return value;
 }
-export async function session() {
+export async function session(
+  onRestoring?: (directory: Pick<Snapshot, 'root' | 'vaultId'>) => void,
+) {
   const value = await api<{
     token: string;
     connected: boolean;
@@ -51,7 +53,7 @@ export async function session() {
     vaultId: string;
     connectionError?: string;
     snapshot?: Snapshot;
-  }>('session');
+  }>('session', platformTransport && onRestoring ? { onRestoring } : undefined);
   token = value.token;
   vaultId = value.vaultId;
   return value;

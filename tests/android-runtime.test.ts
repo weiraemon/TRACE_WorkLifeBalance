@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createAndroidTransport } from '../apps/android/runtime/index';
 import { AndroidWorkspace, type NativeCall } from '../apps/android/runtime/workspace';
 import { WorkspaceService } from '../packages/workspace/workspace-service';
@@ -6,6 +6,8 @@ import { createRecord, localDay, type Entry, type Snapshot } from '../packages/d
 import { isComplete } from '../packages/domain/workspace';
 import type { FileChange } from '../packages/workspace/file-change';
 import type { ExchangeBundle, ExchangePreview, ExchangeReceipt } from '../packages/domain/exchange';
+import { frontmatter } from '../packages/workspace/markdown';
+import { previousAgenda, rememberAgenda } from '../apps/web/src/features/mobile/launchPreview';
 
 async function fixture() {
   const files = new Map<string, string>();
@@ -59,6 +61,137 @@ async function fixture() {
   );
   return { files, native, workspace, service, project, line };
 }
+
+it('冷启动预览仅用于同目录当天，损坏、跨天或目录有诊断时不显示', async () => {
+  const { service, line } = await fixture();
+  await service.saveRecord(
+    createRecord('milestone', { title: '会议', lineId: line.data.id, dueDate: localDay() }),
+  );
+  const snapshot = await service.snapshot();
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key),
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
+  try {
+    rememberAgenda(snapshot, localDay());
+    expect(previousAgenda(snapshot.root)).toEqual(['会议']);
+    expect(previousAgenda('other')).toEqual([]);
+    const [key, value] = [...storage][0];
+    storage.set(key, JSON.stringify({ ...JSON.parse(value), day: '2000-01-01' }));
+    expect(previousAgenda(snapshot.root)).toEqual([]);
+    storage.set(key, '{');
+    expect(previousAgenda(snapshot.root)).toEqual([]);
+    storage.set(key, value);
+    rememberAgenda({ ...snapshot, issues: [{ path: '', message: '读取失败' }] }, localDay());
+    expect(previousAgenda(snapshot.root)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('冷启动只用文件头，回到前台只传改动，查看笔记及交换时仍读完整原文', async () => {
+  const { native, files, line, project } = await fixture();
+  const events: string[] = [];
+  const transport = createAndroidTransport(async <T>(method: string, input?: unknown) => {
+    const value = await native<T>(method, input);
+    if (method === 'scan') {
+      const known = (input as { known?: Record<string, string> }).known;
+      if (!known) events.push('full');
+      else {
+        let changed = 0;
+        for (const file of value as { path: string; source?: string; revision: string }[]) {
+          if (file.revision === known[file.path]) delete file.source;
+          else {
+            file.source = frontmatter.exec(file.source!)?.[0] ?? '';
+            changed++;
+          }
+        }
+        events.push('index:' + changed);
+      }
+    } else events.push(method);
+    return value;
+  });
+  const cold = (await transport('session', {
+    onRestoring: ({ root }: { root: string }) => events.push(root),
+  })) as { snapshot: Snapshot };
+  expect(cold.snapshot.issues).toEqual([]);
+  expect(events).toEqual(['session', cold.snapshot.root, 'index:' + files.size]);
+  events.length = 0;
+  await transport('business/v1/workspace');
+  files.set(project.path, files.get(project.path)!.replace('手机项目', '电脑项目'));
+  const { snapshot } = (await transport('business/v1/workspace')) as { snapshot: Snapshot };
+  expect(snapshot.entries.find((e) => e.data.id === project.data.id)?.data).toMatchObject({
+    title: '电脑项目',
+  });
+  expect(events).toEqual(['index:0', 'index:1']);
+  await expect(
+    transport('business/v1/commands', { type: 'notes.read', id: line.data.id }),
+  ).resolves.toMatchObject({
+    result: { body: expect.stringContaining('手机业务线') },
+  });
+  await expect(
+    transport('business/v1/commands', { type: 'exchange.export' }),
+  ).resolves.toMatchObject({
+    result: {
+      changes: expect.arrayContaining([
+        expect.objectContaining({ body: expect.stringContaining('手机业务线') }),
+      ]),
+    },
+  });
+  expect(events.slice(2)).toEqual(['read', 'full']);
+});
+
+it('跨进程解析缓存仅复用本目录匹配 SHA 的记录，损坏时重新解析，不保存批注', async () => {
+  const { native, files, project, line } = await fixture();
+  files.set(project.path, files.get(project.path)! + '\n仅在原文出现的测试批注\n');
+  let saved: Response | undefined;
+  const cache = {
+    match: () => saved?.clone(),
+    put: (_key: string, response: Response) => {
+      saved = response;
+    },
+  };
+  vi.stubGlobal('caches', { open: async () => cache });
+  const hits: string[] = [];
+  const restore = (root: string) =>
+    new AndroidWorkspace(
+      { root, vaultId: crypto.randomUUID() },
+      async <T>(method: string, input?: unknown) => {
+        const result = await native<T>(method, input);
+        const known = (input as { known?: Record<string, string> }).known;
+        if (known)
+          for (const row of result as { path: string; revision: string; source?: string }[]) {
+            if (known[row.path] === row.revision) {
+              hits.push(row.path);
+              delete row.source;
+            }
+          }
+        return result;
+      },
+    ).initialize();
+  try {
+    await restore('test');
+    await vi.waitFor(() => expect(saved).toBeDefined());
+    expect(await saved!.clone().text()).not.toContain('仅在原文出现的测试批注');
+    files.set(project.path, files.get(project.path)!.replace('手机项目', '续写项目'));
+    const second = await restore('test');
+    expect(second.entries.find((row) => row.path === project.path)?.data).toMatchObject({
+      title: '续写项目',
+    });
+    expect(hits).toContain(line.path);
+    expect(hits).not.toContain(project.path);
+    hits.length = 0;
+    await restore('other');
+    expect(hits).toEqual([]);
+    saved = new Response('corrupt');
+    expect((await restore('test')).issues).toEqual([]);
+    expect(hits).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it('Android 冷会话首次建立索引，显式刷新按内容指纹识别外部修改', async () => {
   const { native, files, project } = await fixture();

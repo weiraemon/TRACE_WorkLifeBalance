@@ -20,7 +20,7 @@ export function ActualRecordForm({
   onSaved,
 }: {
   editor: Editor;
-  snapshot: Snapshot;
+  snapshot: Snapshot | Pick<Snapshot, 'root'>;
   close: () => void;
   reload: () => Promise<void>;
   embedded?: boolean;
@@ -34,7 +34,12 @@ export function ActualRecordForm({
   const now = new Date(),
     minute = Math.min(1439, now.getHours() * 60 + now.getMinutes());
   const defaultDate = String(editor.defaults?.date ?? localDay());
-  const availableDefaults = halfHourAvailability(snapshot.entries, defaultDate, old?.id);
+  const ready = 'entries' in snapshot;
+  const availableDefaults = halfHourAvailability(
+    ready ? snapshot.entries : [],
+    defaultDate,
+    old?.id,
+  );
   const recent = availableDefaults.slice(0, Math.floor(minute / 30)).lastIndexOf(true);
   const defaultSlot = Math.max(0, recent >= 0 ? recent : availableDefaults.findIndex(Boolean));
   const defaultStart = String(editor.defaults?.startTime ?? clock(defaultSlot * 30));
@@ -81,13 +86,21 @@ export function ActualRecordForm({
   const [error, setError] = useState(''),
     [busy, setBusy] = useDraftSaving(draftKey);
   useEffect(() => {
-    if (old || edited.current || selection.itemIds.length || selection.milestoneIds.length || busy)
+    if (
+      !ready ||
+      old ||
+      edited.current ||
+      selection.itemIds.length ||
+      selection.milestoneIds.length ||
+      busy
+    )
       return;
     setDate(defaultDate);
     setStart(defaultStart);
     setEnd(defaultEnd);
   }, [
     old,
+    ready,
     defaultDate,
     defaultStart,
     defaultEnd,
@@ -101,12 +114,13 @@ export function ActualRecordForm({
       inert={busy}
       aria-label="实际工作录入"
       onChangeCapture={() => {
-        edited.current = true;
+        if (ready) edited.current = true;
         setEdited(true);
         onDirtyChange?.(true);
       }}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!ready) return;
         setBusy(true);
         setError('');
         try {
@@ -157,18 +171,20 @@ export function ActualRecordForm({
             <strong>{mobile && date > localDay() ? '正在记录未来日期' : '正在记录历史日期'}</strong>
           </p>
         )}
-        <HalfHourGrid
-          available={halfHourAvailability(snapshot.entries, date, old?.id)}
-          startTime={startTime}
-          endTime={endTime}
-          onChange={(start, end) => {
-            edited.current = true;
-            setEdited(true);
-            onDirtyChange?.(true);
-            setStart(start);
-            setEnd(end);
-          }}
-        />
+        {ready && (
+          <HalfHourGrid
+            available={halfHourAvailability(snapshot.entries, date, old?.id)}
+            startTime={startTime}
+            endTime={endTime}
+            onChange={(start, end) => {
+              edited.current = true;
+              setEdited(true);
+              onDirtyChange?.(true);
+              setStart(start);
+              setEnd(end);
+            }}
+          />
+        )}
         <div className="actual-date-field">
           {(!embedded || date !== defaultDate) && (
             <Field label="记录日期" wide>
@@ -179,9 +195,13 @@ export function ActualRecordForm({
             </Field>
           )}
         </div>
-        <output className="selected-time-range" aria-label="已选时间">
-          {startTime}–{endTime} · {minutes(endTime) - minutes(startTime)} 分钟
-        </output>
+        {ready ? (
+          <output className="selected-time-range" aria-label="已选时间">
+            {startTime}–{endTime} · {minutes(endTime) - minutes(startTime)} 分钟
+          </output>
+        ) : (
+          <p className="hint">可先写草稿，核对完已有记录后再选时间保存。</p>
+        )}
         <Field label="具体事件">
           <textarea
             required
@@ -196,21 +216,26 @@ export function ActualRecordForm({
       <ErrorMessage message={error} />
       <div className="form-actions">
         {old && (
-          <ActionButton action="delete" type="button" disabled={busy} onClick={async () => {
-            setBusy(true);
-            setError('');
-            try {
-              await deleteActual(editor.entry!);
-              await reload();
-              clearDraft(draftKey);
-              onDirtyChange?.(false);
-              close();
-            } catch (e) {
-              setError(e instanceof Error ? e.message : String(e));
-            } finally {
-              setBusy(false);
-            }
-          }} />
+          <ActionButton
+            action="delete"
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              try {
+                await deleteActual(editor.entry!);
+                await reload();
+                clearDraft(draftKey);
+                onDirtyChange?.(false);
+                close();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
         )}
         <ActionButton
           action="cancel"
@@ -223,7 +248,7 @@ export function ActualRecordForm({
             close();
           }}
         />
-        <ActionButton action="save" type="submit" disabled={busy} />
+        <ActionButton action="save" type="submit" disabled={busy || !ready} />
       </div>
     </form>
   );

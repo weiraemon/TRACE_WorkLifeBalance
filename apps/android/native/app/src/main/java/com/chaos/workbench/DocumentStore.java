@@ -29,6 +29,7 @@ final class DocumentStore implements AutoCloseable {
     private final FileChannel lockChannel;
     private final FileLock lock;
     private boolean poisoned;
+    private boolean writeVerified;
     private final Map<String, Uri> parentDirectories = new java.util.concurrent.ConcurrentHashMap<>();
     private NativeOperation operation = new NativeOperation("", event -> {});
     void operation(NativeOperation next) { operation = next; parentDirectories.clear(); }
@@ -57,6 +58,37 @@ final class DocumentStore implements AutoCloseable {
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
     }
+    // Bound the bridge payload to the leading YAML block. Its interpretation belongs
+    // to decodeNote; malformed/unclosed headers still reach that same parser.
+    private static String indexText(byte[] raw) throws IOException {
+        StringBuilder header = new StringBuilder();
+        try (Reader reader = new InputStreamReader(new ByteArrayInputStream(raw),
+                StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT))) {
+            char[] buffer = new char[4096];
+            int count, line = 0;
+            boolean finished = false;
+            // Validate the rest as strict UTF-8 without constructing a body string.
+            while ((count = reader.read(buffer)) != -1) {
+                for (int i = 0; !finished && i < count; i++) {
+                    header.append(buffer[i]);
+                    if (line == 0 && header.length() > 6) {
+                        header.setLength(0);
+                        finished = true;
+                        break;
+                    }
+                    if (buffer[i] != '\n') continue;
+                    String delimiter = header.substring(line);
+                    if (line == 0 && delimiter.startsWith("\uFEFF")) delimiter = delimiter.substring(1);
+                    boolean fence = delimiter.equals("---\n") || delimiter.equals("---\r\n");
+                    if (line == 0 && !fence) header.setLength(0);
+                    finished = line == 0 ? !fence : fence;
+                    line = header.length();
+                }
+            }
+        }
+        return header.toString();
+    }
     DocumentStore(Context context, Uri tree, String device) throws Exception {
         this(context, tree, device, false, new NativeOperation("", event -> {}));
     }
@@ -80,7 +112,14 @@ final class DocumentStore implements AutoCloseable {
             Uri owner = find(".atlas/android-owner.json");
             boolean changedOwner = owner != null && !device.equals(new JSONObject(read(owner, 65536)).getString("device"));
             if (changedOwner && !reclaim) throw new OwnershipChanged();
-            probe();
+            // A clean restart with our marker needs no scratch-file writes just
+            // to display the agenda. Still verify capabilities before any save.
+            if (!hasPersistentAccess()) throw new IOException("目录读写授权已失效，请重新选择目录");
+            if (owner != null && !changedOwner && !reclaim
+                    && find(".atlas/pending.json") == null && find(".atlas/android-swap.json") == null
+                    && find(".atlas/pending.json.preparing") == null && find(".atlas/android-swap.json.preparing") == null)
+                return;
+            verifyWrites();
             if (changedOwner) delete(".atlas/android-owner.json");
             if (owner == null || changedOwner) writeNew(".atlas/android-owner.json", new JSONObject().put("device", device).toString());
             resume();
@@ -110,7 +149,7 @@ final class DocumentStore implements AutoCloseable {
         JSONArray result = new JSONArray();
         Uri list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(directory));
         String[] columns = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_FLAGS, DocumentsContract.Document.COLUMN_SIZE };
+            DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_FLAGS };
         try (Cursor cursor = context.getContentResolver().query(list, columns, null, null, null, operation.signal)) {
             if (cursor == null) throw new IOException("无法读取目录，授权可能已撤销");
             Set<String> names = new HashSet<>();
@@ -118,7 +157,7 @@ final class DocumentStore implements AutoCloseable {
                 String name = cursor.getString(1);
                 if (!names.add(name)) throw new IOException("目录出现重名文件，停止读写：" + name);
                 result.put(new JSONObject().put("id", cursor.getString(0)).put("name", name).put("directory", DIR.equals(cursor.getString(2)))
-                    .put("flags", cursor.getLong(3)).put("size", cursor.getLong(4)));
+                    .put("flags", cursor.getLong(3)));
             }
         }
         return result;
@@ -250,6 +289,16 @@ final class DocumentStore implements AutoCloseable {
         if (renamed == null || !pieces[pieces.length - 1].equals(name(renamed))) throw new IOException("重命名未得到预期文件名，停止发布");
         return renamed;
     }
+    private boolean hasPersistentAccess() {
+        for (android.content.UriPermission grant : context.getContentResolver().getPersistedUriPermissions())
+            if (tree.equals(grant.getUri()) && grant.isReadPermission() && grant.isWritePermission()) return true;
+        return false;
+    }
+    private void verifyWrites() throws Exception {
+        if (writeVerified) return;
+        probe();
+        writeVerified = true;
+    }
     private void probe() throws Exception {
         String base = ".atlas/probe-" + UUID.randomUUID();
         String first = base + "-a", second = base + "-b", moved = base + "-c";
@@ -271,18 +320,21 @@ final class DocumentStore implements AutoCloseable {
         } finally { delete(first); delete(second); delete(moved); }
     }
     JSONArray scan() throws Exception {
-        return scanTree(root(), "", false);
+        return scanTree(root(), "", false, null);
     }
     JSONArray scanWorkspace() throws Exception {
+        return scanWorkspace(null);
+    }
+    JSONArray scanWorkspace(JSONObject known) throws Exception {
         check();
         Uri marker = find("ATLAS/layout.json");
         if (marker == null) return scan();
         JSONObject layout = new JSONObject(read(marker, 65536));
         if (layout.optInt("version") != 1 || !"ATLAS/records".equals(layout.optString("records")))
             throw new IOException("工作目录布局版本不支持，停止写入");
-        return scanTree(find("ATLAS/records"), "ATLAS/records/", true);
+        return scanTree(find("ATLAS/records"), "ATLAS/records/", true, known);
     }
-    private JSONArray scanTree(Uri base, String prefix, boolean canonical) throws Exception {
+    private JSONArray scanTree(Uri base, String prefix, boolean canonical, JSONObject known) throws Exception {
         check(); JSONArray result = new JSONArray();
         if (canonical) {
             result.put(new JSONObject().put("path", "ATLAS").put("directory", true));
@@ -291,9 +343,13 @@ final class DocumentStore implements AutoCloseable {
         }
         operation.update("正在扫描工作目录", 0, -1);
         List<java.util.concurrent.Callable<Void>> reads = new ArrayList<>();
-        if (base != null) walk(base, prefix, result, 0, reads);
         java.util.concurrent.ExecutorService readers = java.util.concurrent.Executors.newFixedThreadPool(4);
         try {
+            if (base != null) {
+                JSONArray items = children(base);
+                if (canonical) listRecordDirectories(items, readers);
+                walk(items, prefix, result, 0, reads, known);
+            }
             operation.update("正在读取工作文件", 0, reads.size());
             java.util.concurrent.atomic.AtomicInteger completed = new java.util.concurrent.atomic.AtomicInteger();
             List<java.util.concurrent.Callable<Void>> counted = new ArrayList<>();
@@ -309,9 +365,29 @@ final class DocumentStore implements AutoCloseable {
         operation.update("目录扫描完成", result.length(), result.length());
         return result;
     }
-    private void walk(Uri directory, String prefix, JSONArray result, int depth, List<java.util.concurrent.Callable<Void>> reads) throws Exception {
-        if (depth > 40 || result.length() > 30000) throw new IOException("目录过深或文件过多，请选择专用工作文件夹");
-        JSONArray items = children(directory);
+    // Only the bounded first level of UUID directories is independent. Gather in
+    // provider order, and join every query before the next serialized operation.
+    private void listRecordDirectories(JSONArray items, java.util.concurrent.ExecutorService readers) throws Exception {
+        List<java.util.concurrent.Callable<JSONArray>> queries = new ArrayList<>();
+        List<JSONObject> dirs = new ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger completed = new java.util.concurrent.atomic.AtomicInteger();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            if (!item.getBoolean("directory") || !item.getString("name").matches("[a-f0-9]{2}")) continue;
+            Uri uri = DocumentsContract.buildDocumentUriUsingTree(tree, item.getString("id"));
+            dirs.add(item);
+            queries.add(() -> {
+                JSONArray files = children(uri);
+                operation.update("正在核对记录子目录", completed.incrementAndGet(), dirs.size());
+                return files;
+            });
+        }
+        List<java.util.concurrent.Future<JSONArray>> results = readers.invokeAll(queries);
+        operation.check();
+        for (int i = 0; i < results.size(); i++) dirs.get(i).put("children", results.get(i).get());
+    }
+    private void walk(JSONArray items, String prefix, JSONArray result, int depth, List<java.util.concurrent.Callable<Void>> reads, JSONObject known) throws Exception {
+        if (depth > 40 || result.length() + items.length() > 30000) throw new IOException("目录过深或文件过多，请选择专用工作文件夹");
         for (int i = 0; i < items.length(); i++) {
             operation.check();
             JSONObject item = items.getJSONObject(i); String name = item.getString("name");
@@ -320,11 +396,18 @@ final class DocumentStore implements AutoCloseable {
             boolean isDirectory = item.getBoolean("directory");
             JSONObject file = new JSONObject().put("path", path).put("directory", isDirectory); result.put(file);
             Uri uri = DocumentsContract.buildDocumentUriUsingTree(tree, item.getString("id"));
-            if (isDirectory) walk(uri, path + "/", result, depth + 1, reads);
+            if (isDirectory) walk(item.has("children") ? item.getJSONArray("children") : children(uri), path + "/", result, depth + 1, reads, known);
             else if (name.toLowerCase(Locale.ROOT).endsWith(".md")) {
+                String previous = known == null ? "" : known.optString(path);
                 reads.add(() -> {
-                    try { String source = read(uri, 5 * 1024 * 1024); file.put("source", source).put("revision", sha(source)); }
-                    catch (Exception error) { file.put("error", error.getMessage()); }
+                    try {
+                        byte[] raw = bytes(uri, 5 * 1024 * 1024);
+                        String revision = sha(raw);
+                        if (!revision.equals(previous)) file.put("source", known == null ? text(raw) : indexText(raw));
+                        file.put("revision", revision);
+                    } catch (Exception error) {
+                        file.put("error", error.getMessage() == null ? "无法读取工作文件" : error.getMessage());
+                    }
                     return null;
                 });
             }
@@ -351,6 +434,7 @@ final class DocumentStore implements AutoCloseable {
     private String desired(JSONObject change) throws Exception { return change.isNull("content") ? null : sha(change.getString("content")); }
     void commit(JSONArray changes) throws Exception {
         check(); validate(changes); if (changes.length() == 0) return;
+        verifyWrites();
         if (find(".atlas/pending.json") != null || find(".atlas/android-swap.json") != null) throw new IOException("存在未完成发布，请重新连接");
         JSONArray journal = new JSONArray();
         Map<String, Map<String, JSONObject>> directories = new HashMap<>();
@@ -505,7 +589,7 @@ final class DocumentStore implements AutoCloseable {
         for (JSONObject backup : sorted) result.put(backup); return result;
     }
     JSONObject backup(JSONArray entries) throws Exception {
-        check(); JSONArray files = new JSONArray();
+        check(); verifyWrites(); JSONArray files = new JSONArray();
         for (int i = 0; i < entries.length(); i++) {
             JSONObject entry = entries.getJSONObject(i); String path = entry.getString("path"); String source = read(path);
             if (!sha(source).equals(entry.getString("revision"))) throw new IOException("备份前文件发生变化");

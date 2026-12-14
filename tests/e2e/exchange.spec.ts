@@ -4,6 +4,52 @@ import path from 'node:path';
 import { connect, seed, snapshot, write } from './helpers';
 import type { ExchangeBundle, ExchangeReceipt } from '../../packages/domain/exchange';
 import { headers } from './helpers';
+import { Vault } from '../../apps/local-service/src/native/vault';
+import { startWifiExchange } from '../../apps/local-service/src/application/wifi-exchange';
+import { workspaceServiceFor } from '../../packages/workspace/workspace-service';
+
+test('手机发送后离开设置，电脑确认并续改，重开设置接收回执再拉取同一对象', async ({ page }) => {
+  await connect(page);
+  const project = await write(page, 'project', { title: '手机会议' });
+  const vault = await Vault.open(await fs.mkdtemp(path.resolve('.test-vault/handoff-')));
+  const desktop = workspaceServiceFor(vault);
+  const host = await startWifiExchange(desktop, '127.0.0.1');
+  try {
+    await page.goto('/?ui=android');
+    const open = () => page.getByRole('button', { name: '设置', exact: true }).click();
+    const panel = page.getByRole('region', { name: 'Wi-Fi 直连', exact: true });
+    const send = panel.getByRole('button', { name: '发送手机变化' });
+    await open();
+    await panel.getByLabel('电脑配对连接').fill(host.status().pairing);
+    await send.click();
+    await expect(panel).toContainText('变化已送达');
+    await page.getByRole('button', { name: '关闭对话框' }).click();
+    expect((await desktop.snapshot()).entries).toHaveLength(0);
+    await host.confirm(host.status().pending!.packageId);
+    const original = (await desktop.snapshot()).entries[0];
+    expect(original.data.id).toBe(project.data.id);
+    await desktop.saveRecord({ ...original.data, title: '电脑整理后的会议' }, original.revision);
+    await open();
+    await expect(panel).toContainText('电脑已确认导入');
+    await panel.getByRole('button', { name: '读取电脑变化' }).click();
+    await expect(panel).toContainText('更新 1');
+    await panel.getByRole('button', { name: '确认导入电脑变化' }).click();
+    await expect(panel).toContainText('确认已返回');
+    expect((await snapshot(page)).entries[0].data).toMatchObject({
+      id: project.data.id,
+      title: '电脑整理后的会议',
+    });
+    await send.click();
+    await expect(panel).toContainText('手机没有新变化');
+    expect(host.status().pending).toBeNull();
+    await panel.getByRole('button', { name: '读取电脑变化' }).click();
+    await expect(panel).toContainText('电脑没有新变化');
+    await expect(send).toBeEnabled();
+  } finally {
+    host.close();
+    await vault.close();
+  }
+});
 
 async function settings(page: Page) {
   await page.getByRole('button', { name: '设置', exact: true }).click();

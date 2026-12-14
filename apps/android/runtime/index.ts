@@ -1,6 +1,6 @@
-import { WorkspaceService } from '../../../packages/workspace/workspace-service';
+import type { WorkspaceService } from '../../../packages/workspace/workspace-service';
 import { businessApiVersion } from '../../../packages/domain/business';
-import { AndroidWorkspace, type DirectorySession, type NativeCall } from './workspace';
+import type { AndroidWorkspace, DirectorySession, NativeCall } from './workspace';
 
 export function createAndroidTransport(
   native: NativeCall,
@@ -10,6 +10,12 @@ export function createAndroidTransport(
   let service: WorkspaceService | undefined;
   let switching = false;
   const activate = async (directory: DirectorySession) => {
+    // The draft editor only needs the restored directory. Load the Markdown
+    // parser and the business service once that editor can already render.
+    const [{ AndroidWorkspace }, { WorkspaceService }] = await Promise.all([
+      import('./workspace'),
+      import('../../../packages/workspace/workspace-service'),
+    ]);
     const next = new AndroidWorkspace(directory, native, report);
     const snapshot = await next.initialize();
     vault = next;
@@ -21,6 +27,7 @@ export function createAndroidTransport(
     if (route === 'session') {
       try {
         const directory = await native<DirectorySession | null>('session');
+        if (directory) body.onRestoring?.(directory);
         const snapshot = directory ? await activate(directory) : undefined;
         return {
           connected: Boolean(vault),

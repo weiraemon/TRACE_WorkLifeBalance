@@ -5,7 +5,7 @@ import { useDraftState } from '../drafts/useDraftState';
 import type { RecordSource } from './types';
 
 export function useActualAssociations(
-  snapshot: Snapshot,
+  snapshot: Snapshot | Pick<Snapshot, 'root'>,
   old?: ActualRecord,
   source?: RecordSource,
   draftKey = `${snapshot.root}:actual:${old?.id ?? 'new'}`,
@@ -27,12 +27,13 @@ export function useActualAssociations(
     if (source.type === 'milestone') addNode(source.id);
     else addItem(source.id);
   }, [source]);
-  const entries = snapshot.entries;
+  const entries = 'entries' in snapshot ? snapshot.entries : [];
   const contexts = todoContexts(entries);
   const nodes = entries.flatMap(({ data }) =>
     data.type === 'milestone' && !data.pool ? [data] : [],
   );
   useEffect(() => {
+    if (!('entries' in snapshot)) return; // A restoring directory cannot invalidate draft links.
     const nodeIds = new Set(nodes.map((node) => node.id));
     const todoIds = new Set(contexts.map((context) => context.todo.id));
     setMilestoneIds((ids) =>

@@ -15,6 +15,40 @@ import static org.junit.Assert.*;
 
 /** Real SAF tests. Run only against the explicitly selected synthetic emulator directory. */
 public class DocumentStoreTest {
+    @Test public void displayIndexOmitsBodiesAndChecksTheEntireRevision() throws Exception {
+        String id = UUID.randomUUID().toString();
+        String path = "ATLAS/records/" + id.substring(0, 2) + "/" + id + ".md";
+        String header = "\uFEFF---\r\nexternal: keep\r\n---\r\n";
+        String original = header + "会议批注 A";
+        try (DocumentStore store = new DocumentStore(context, tree, device)) {
+            store.commit(new JSONArray().put(change(path, null, original)));
+            try {
+                JSONObject known = new JSONObject();
+                assertEquals(header, findFile(store.scanWorkspace(known), path).getString("source"));
+                known.put(path, DocumentStore.sha(original));
+                assertFalse(findFile(store.scanWorkspace(known), path).has("source"));
+                try (OutputStream out = context.getContentResolver().openOutputStream(store.resource(path), "wt")) {
+                    out.write((header + "会议批注 B").getBytes(StandardCharsets.UTF_8));
+                }
+                JSONObject changed = findFile(store.scanWorkspace(known), path);
+                assertEquals(header, changed.getString("source"));
+                assertEquals(DocumentStore.sha(header + "会议批注 B"), changed.getString("revision"));
+                assertEquals(header + "会议批注 B", findFile(store.scanWorkspace(), path).getString("source"));
+                try (OutputStream out = context.getContentResolver().openOutputStream(store.resource(path), "wt")) {
+                    out.write(header.getBytes(StandardCharsets.UTF_8));
+                    out.write(0xff);
+                }
+                assertTrue(findFile(store.scanWorkspace(known), path).has("error"));
+            } finally {
+                android.provider.DocumentsContract.deleteDocument(context.getContentResolver(), store.resource(path));
+            }
+        }
+    }
+    private static JSONObject findFile(JSONArray files, String path) throws Exception {
+        for (int i = 0; i < files.length(); i++)
+            if (files.getJSONObject(i).getString("path").equals(path)) return files.getJSONObject(i);
+        throw new AssertionError(path);
+    }
     @Test public void workspaceScanUsesLayoutMarkerAndSkipsUnrelatedFiles() throws Exception {
         String path = "instrumentation/layout-" + UUID.randomUUID() + ".md";
         try (DocumentStore store = new DocumentStore(context, tree, device)) {

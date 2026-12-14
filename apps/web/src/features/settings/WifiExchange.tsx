@@ -25,11 +25,13 @@ type Status = {
   pending?: { packageId: string; preview: ExchangePreview } | null;
 };
 export function WifiExchange({
+  root,
   mobile,
   baseline,
   remember,
   reload,
 }: {
+  root: string;
   mobile: boolean;
   baseline: ExchangeReceipt | null;
   remember: (receipt: ExchangeReceipt) => void;
@@ -37,8 +39,19 @@ export function WifiExchange({
 }) {
   const [status, setStatus] = useState<Status>({ running: false }),
     [host, setHost] = useState('');
-  const [pairing, setPairing] = useState(() => sessionStorage.getItem('chaos-wifi-pairing') || ''),
-    [pending, setPending] = useState('');
+  const pairingKey = 'chaos-wifi-pairing:' + root;
+  const pendingKey = 'chaos-wifi-pending:' + root;
+  const [pairing, setPairing] = useState(() => sessionStorage.getItem(pairingKey) || '');
+  const [pending, setPending] = useState(() =>
+    mobile && pairing ? sessionStorage.getItem(pendingKey) || '' : '',
+  );
+  const [paused, setPaused] = useState(false);
+  function waitForReceipt(id: string) {
+    if (id) sessionStorage.setItem(pendingKey, id);
+    else sessionStorage.removeItem(pendingKey);
+    setPending(id);
+    setPaused(false);
+  }
   const [incoming, setIncoming] = useState<{
     bundle: ExchangeBundle;
     preview: ExchangePreview;
@@ -95,9 +108,10 @@ export function WifiExchange({
     if (value.error) throw new Error(value.error);
     return value;
   }
-  async function accept(receipt: unknown) {
+  async function accept(receipt: unknown, packageId: string) {
     const checked = await parseExchange(receipt);
-    if (checked.kind !== 'receipt') throw new Error('电脑未返回有效回执');
+    if (checked.kind !== 'receipt' || checked.packageId !== packageId)
+      throw new Error('回执与本次发送的变化不一致');
     remember(checked);
   }
   async function run(task: () => Promise<void>, label = '正在处理 Wi-Fi 连接', cancelable = false) {
@@ -113,7 +127,7 @@ export function WifiExchange({
     }
   }
   useEffect(() => {
-    if (!mobile || !pending) return;
+    if (!mobile || !pending || paused) return;
     let active = true,
       timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -129,19 +143,19 @@ export function WifiExchange({
         });
         if (!active) return;
         if (result.receipt) {
-          await accept(result.receipt);
+          await accept(result.receipt, pending);
           setMessage('电脑已确认导入，共同版本已更新。');
-          setPending('');
+          waitForReceipt('');
           again = false;
         } else if (result.rejected) {
           setMessage('电脑已拒绝本次变化，双方内容保持原状。');
-          setPending('');
+          waitForReceipt('');
           again = false;
         }
       } catch (error) {
         if (active) {
           setError(String(error));
-          setPending('');
+          setPaused(true);
         }
         again = false;
       }
@@ -152,7 +166,7 @@ export function WifiExchange({
       active = false;
       clearTimeout(timer);
     };
-  }, [pending, mobile, pairing]);
+  }, [pending, mobile, pairing, paused]);
   const blocked = (preview: ExchangePreview) =>
     preview.errors.length > 0 || preview.rows.some((row) => row.status === 'conflict');
   function details(preview: ExchangePreview) {
@@ -201,7 +215,7 @@ export function WifiExchange({
                   const value = await androidRequest<string>('scanPairing');
                   parsePairing(value);
                   setPairing(value);
-                  sessionStorage.setItem('chaos-wifi-pairing', value);
+                  sessionStorage.setItem(pairingKey, value);
                   setIncoming(null);
                   setMessage('配对完成，可以读取电脑变化。');
                 }, '等待扫描电脑二维码')
@@ -219,8 +233,9 @@ export function WifiExchange({
               placeholder="粘贴电脑显示的完整连接"
               onChange={(event) => {
                 setPairing(event.target.value);
-                sessionStorage.setItem('chaos-wifi-pairing', event.target.value);
+                sessionStorage.setItem(pairingKey, event.target.value);
                 setIncoming(null);
+                setMessage('');
               }}
             />
           </Field>
@@ -239,7 +254,9 @@ export function WifiExchange({
                       type: 'exchange.preview',
                       bundle: result.bundle,
                     });
-                    setIncoming({ bundle: result.bundle, preview });
+                    if (!preview.rows.length && !preview.missingIds.length && !blocked(preview))
+                      setMessage('电脑没有新变化，可以发送手机变化。');
+                    else setIncoming({ bundle: result.bundle, preview });
                   },
                   '正在读取电脑变化',
                   true,
@@ -256,13 +273,17 @@ export function WifiExchange({
                     type: 'exchange.export',
                     baseline,
                   });
+                  if (!bundle.changes.length && !bundle.missingIds.length) {
+                    setMessage('手机没有新变化，可以读取电脑变化。');
+                    return;
+                  }
                   const result = await talk<{ receipt?: ExchangeReceipt }>({
                     action: 'offer',
                     bundle,
                   });
-                  if (result.receipt) await accept(result.receipt);
+                  if (result.receipt) await accept(result.receipt, bundle.id);
                   else {
-                    setPending(bundle.id);
+                    waitForReceipt(bundle.id);
                     setMessage('变化已送达，请在电脑设置中确认导入。');
                   }
                 }, '正在整理并发送手机变化')
@@ -271,6 +292,30 @@ export function WifiExchange({
               发送手机变化
             </Button>
           </div>
+          {pending && (
+            <>
+              {!message && <p role="status">正在等待电脑确认，请在电脑设置中处理手机变化。</p>}
+              {paused && (
+                <Button
+                  onClick={() => {
+                    setError('');
+                    setPaused(false);
+                  }}
+                >
+                  重试获取回执
+                </Button>
+              )}
+              <Button
+                onClick={() => {
+                  waitForReceipt('');
+                  setError('');
+                  setMessage('已停止等待。电脑可能已收到变化，请先核对电脑端再重新交换。');
+                }}
+              >
+                停止等待回执
+              </Button>
+            </>
+          )}
           {incoming && (
             <>
               {details(incoming.preview)}
@@ -284,7 +329,7 @@ export function WifiExchange({
                       bundle: incoming.bundle,
                       revision: incoming.preview.revision,
                     });
-                    await accept(result.receipt);
+                    await accept(result.receipt, incoming.bundle.id);
                     setIncoming(null);
                     await reload();
                     setMessage('电脑变化已导入本机，正在返回确认。');

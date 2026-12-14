@@ -13,32 +13,52 @@ export function MobileNotes({
   reload: () => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState('');
+  const nodes = snapshot.entries.flatMap(({ data }) =>
+    data.type === 'milestone' && data.lineId === line.id && !data.pool ? [data] : [],
+  );
+  const revision = snapshot.entries.find(({ data }) => data.id === line.notesId)?.revision;
   return (
     <details
       className="workspace-line-notes"
       onToggle={(event) => {
-        if (event.currentTarget.open) setLoaded(true);
+        setOpen(event.currentTarget.open);
+        if (!event.currentTarget.open) setSelected('');
       }}
     >
       <summary>节点笔记</summary>
-      {loaded && (
+      {open && (
         <section className="mobile-notes" aria-label={`笔记 · ${line.title}`}>
-          {snapshot.entries.map(({ data }) =>
-            data.type === 'milestone' && data.lineId === line.id && !data.pool ? (
+          {nodes.length === 0 && <p className="hint">这条业务线还没有普通节点。</p>}
+          {nodes.map((data) => {
+            const show = nodes.length === 1 || selected === data.id;
+            return (
               <section className="mobile-note-entry" key={data.id}>
-                <NotesContent
-                  id={data.id}
-                  title={data.title}
-                  draftScope={snapshot.root}
-                  editable
-                  compact
-                  reload={reload}
-                  onDirtyChange={onDirtyChange}
-                />
+                {nodes.length > 1 && (
+                  <button
+                    className="notes-section-title"
+                    aria-expanded={show}
+                    onClick={() => setSelected(show ? '' : data.id)}
+                  >
+                    {data.title}
+                  </button>
+                )}
+                {show && (
+                  <NotesContent
+                    id={data.id}
+                    revision={revision}
+                    title={nodes.length === 1 ? data.title : '节点笔记'}
+                    draftScope={snapshot.root}
+                    editable
+                    compact
+                    reload={reload}
+                    onDirtyChange={onDirtyChange}
+                  />
+                )}
               </section>
-            ) : null,
-          )}
+            );
+          })}
         </section>
       )}
     </details>

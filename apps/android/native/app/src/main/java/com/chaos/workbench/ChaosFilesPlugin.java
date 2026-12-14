@@ -39,7 +39,28 @@ public class ChaosFilesPlugin extends Plugin {
     private final ConcurrentHashMap<PluginCall, NativeOperation> operations = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<PluginCall, AtomicBoolean> settled = new ConcurrentHashMap<>();
     private volatile DocumentStore store;
+    private volatile NativeOperation restoring;
+    private volatile String restoreTaskId;
+    private Exception restoreError;
     private boolean picking;
+    // Overlap SAF checks and journal recovery with WebView startup. The first
+    // session call joins this work on the same serial queue, including failures.
+    @Override public void load() {
+        NativeOperation operation = new NativeOperation("", event -> {
+            String id = restoreTaskId;
+            if (id == null) return;
+            try { notifyListeners("operationProgress", JSObject.fromJSONObject(event.put("taskId", id))); }
+            catch (org.json.JSONException ignored) { }
+        });
+        restoring = operation;
+        worker.execute(() -> {
+            try {
+                String saved = config().getString("tree", "");
+                if (!saved.isEmpty()) open(Uri.parse(saved), false, operation);
+            } catch (Exception error) { if (!operation.isStopped()) restoreError = error; }
+            finally { restoring = null; restoreTaskId = null; }
+        });
+    }
     private SharedPreferences config() { return getContext().getSharedPreferences("chaos-local", 0); }
     private String device() {
         String id = config().getString("device", null);
@@ -55,12 +76,21 @@ public class ChaosFilesPlugin extends Plugin {
     private void fail(PluginCall call, Exception error) { if (finish(call)) call.reject(error.getMessage() == null ? "文件操作失败，当前输入已保留" : error.getMessage()); }
     private interface Work { void run(NativeOperation operation) throws Exception; }
     private void cancel(PluginCall call, NativeOperation operation, String reason) {
+        if ("session".equals(call.getString("method"))) cancelRestore(reason);
         operation.stop(reason);
         fail(call, new Exception(reason));
         cancellations.execute(() -> operation.cancel(reason));
     }
+    private void cancelRestore(String reason) {
+        NativeOperation current = restoring;
+        if (current == null) return;
+        current.stop(reason);
+        cancellations.execute(() -> current.cancel(reason));
+    }
     private void submit(PluginCall call, ExecutorService executor, Work action) {
         String taskId = call.getObject("input", new JSObject()).optString("_taskId", "");
+        boolean session = "session".equals(call.getString("method"));
+        if (session && restoring != null) restoreTaskId = taskId;
         NativeOperation operation = new NativeOperation(taskId, event -> {
             try { notifyListeners("operationProgress", JSObject.fromJSONObject(event)); }
             catch (org.json.JSONException ignored) { }
@@ -68,7 +98,8 @@ public class ChaosFilesPlugin extends Plugin {
         AtomicBoolean completion = new AtomicBoolean();
         operations.put(call, operation); settled.put(call, completion);
         var timeout = deadlines.scheduleAtFixedRate(() -> {
-            if (operations.get(call) == operation && operation.idleFor(120000)) cancel(call, operation, "操作长时间没有进度，已超时。请检查电脑连接或重新选择目录，未完成导入会在重新连接时继续恢复。");
+            NativeOperation startup = session ? restoring : null;
+            if (operations.get(call) == operation && (startup == null ? operation : startup).idleFor(120000)) cancel(call, operation, "操作长时间没有进度，已超时。请检查电脑连接或重新选择目录，未完成导入会在重新连接时继续恢复。");
         }, 5, 5, java.util.concurrent.TimeUnit.SECONDS);
         executor.execute(() -> {
             try { operation.check(); if (store != null && executor == worker) store.operation(operation); action.run(operation); }
@@ -145,6 +176,11 @@ public class ChaosFilesPlugin extends Plugin {
         submit(call, method.equals("wifiRequest") ? network : worker, operation -> {
                 JSONObject input = call.getObject("input", new JSObject());
                 if (method.equals("session")) {
+                    if (restoreError != null) {
+                        Exception error = restoreError;
+                        restoreError = null;
+                        throw error;
+                    }
                     if (store == null) {
                         String saved = config().getString("tree", "");
                         if (!saved.isEmpty()) open(Uri.parse(saved), false, operation);
@@ -156,7 +192,7 @@ public class ChaosFilesPlugin extends Plugin {
                 switch (method) {
                     case "wifiRequest": resolve(call, wifiRequest(input.getString("url"), input.getString("body"), operation)); break;
                     case "remember": config().edit().putString("tree", store.tree.toString()).commit(); resolve(call, null); break;
-                    case "scan": resolve(call, store.scanWorkspace()); break;
+                    case "scan": resolve(call, store.scanWorkspace(input.optJSONObject("known"))); break;
                     case "read": resolve(call, store.read(input.getString("path"))); break;
                     case "fingerprint": resolve(call, store.fingerprint(input.getString("path"))); break;
                     case "commit": store.commit(input.getJSONArray("changes")); resolve(call, null); break;
@@ -287,6 +323,7 @@ public class ChaosFilesPlugin extends Plugin {
         resolve(call, value);
     }
     @Override protected void handleOnDestroy() {
+        cancelRestore("应用已关闭，请重新打开以恢复目录");
         operations.forEach((call, operation) -> cancel(call, operation, "应用已关闭，请重新打开以恢复目录"));
         network.shutdownNow(); deadlines.shutdownNow();
         cancellations.shutdown();

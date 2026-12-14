@@ -44,7 +44,6 @@ import {
   Modal,
 } from '../../components/ui';
 import { Appearance, Backup, Connect } from '../settings/VaultSettings';
-import { Exchange } from '../settings/Exchange';
 import { TodayAgenda } from '../today/TodayAgenda';
 import { ActualRecordList } from '../actual/ActualRecordList';
 import { ActualRecordForm } from '../actual/ActualRecordForm';
@@ -61,6 +60,7 @@ import { VerticalLine } from './VerticalLine';
 import { MobileActions } from './MobileActions';
 import { MobileSchedule } from './MobileSchedule';
 import { MobileNotes } from './MobileNotes';
+import { previousAgenda, rememberAgenda } from './launchPreview';
 import './mobile.css';
 import './mobile-forms.css';
 import './mobile-controls.css';
@@ -71,6 +71,9 @@ import { useContextActions } from '../../components/useContextActions';
 
 const Review = lazy(() =>
   import('../../pages/Review').then((module) => ({ default: module.Review })),
+);
+const Exchange = lazy(() =>
+  import('../settings/Exchange').then((module) => ({ default: module.Exchange })),
 );
 const destinations = [
   { id: 'edit', label: '编辑', title: '编辑', icon: Pencil2Icon },
@@ -106,6 +109,27 @@ export default function MobileApp() {
     () => localStorage.getItem('chaos:show-older-completed') === 'true',
   );
   const [today, setToday] = useState(localDay());
+  const [preview, setPreview] = useState<string[]>([]);
+  const [restoring, setRestoring] = useState<Pick<Snapshot, 'root' | 'vaultId'>>();
+  const editorDirectory = snapshot ?? restoring;
+  // Measure the first painted frame with an available draft editor separately
+  // from the frame that enables saving. Never include directory or work data.
+  useLayoutEffect(() => {
+    if (!editorDirectory || !isAndroid()) return;
+    const mark = (name: string) => {
+      if (!performance.getEntriesByName(name).length) performance.mark(name);
+    };
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        mark('chaos-draft-ready');
+        if (snapshot) mark('chaos-index-ready');
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [Boolean(editorDirectory), Boolean(snapshot)]);
+  useEffect(() => {
+    if (snapshot && isAndroid()) rememberAgenda(snapshot, today);
+  }, [snapshot, today]);
   const [showFilter, setShowFilter] = useState(false);
   const [expandedPerson, setExpandedPerson] = useState('');
   const editOrigin = useRef<Route>({ page: 'today', lineId: '' });
@@ -222,11 +246,15 @@ export default function MobileApp() {
   };
   const readDirectory = useCallback(() => {
     setLoading(true);
+    setPreview([]);
     setError('');
     void runOperation(
       '正在读取工作目录',
       async () => {
-        const value = await session();
+        const value = await session((directory) => {
+          setRestoring(directory);
+          setPreview(previousAgenda(directory.root));
+        });
         if (value.connectionError) setError(value.connectionError);
         if (value.snapshot) accept(value.snapshot);
         else if (value.connected) await reload();
@@ -234,9 +262,13 @@ export default function MobileApp() {
       true,
     )
       .catch((error) => setError(String(error)))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setRestoring(undefined);
+        setPreview([]);
+      });
   }, [accept, reload]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.surface = 'android';
     history.replaceState({ chaosMobile: { page: 'today', lineId: '' } }, '');
     readDirectory();
@@ -468,6 +500,7 @@ export default function MobileApp() {
         )}
         <Button
           aria-label="设置"
+          disabled={loading}
           onClick={() => {
             if (canLeave()) setSettings(true);
           }}
@@ -484,6 +517,81 @@ export default function MobileApp() {
         <ErrorMessage message={error} />
         {error && <Button onClick={() => setError('')}>收起提示</Button>}
         {error && !snapshot && !loading && <Button onClick={readDirectory}>重新读取原目录</Button>}
+        {route.page === 'edit' && editorDirectory && (
+          <section className="mobile-editor">
+            <div className="mobile-edit-modes" role="group" aria-label="录入类型">
+              {(
+                [
+                  { id: 'actual', label: '实际工作' },
+                  { id: 'todo', label: '待办／节点' },
+                ] as const
+              ).map((mode) => (
+                <button
+                  key={mode.id}
+                  disabled={!snapshot && mode.id === 'todo'}
+                  aria-pressed={editMode === mode.id}
+                  onClick={() => {
+                    if (canLeave()) {
+                      setEditMode(mode.id);
+                      setSource(undefined);
+                    }
+                  }}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+            {editMode === 'actual' ? (
+              <ActualRecordForm
+                mobile
+                key={`actual:${editorDirectory.vaultId}:${formVersion}`}
+                embedded
+                snapshot={editorDirectory}
+                editor={{ type: 'actual', defaults: { date } }}
+                source={source}
+                reload={reload}
+                onDirtyChange={actualDirty}
+                onSaved={(id, savedDate) => {
+                  setDate(savedDate);
+                  setRecentId(id);
+                  navigate('done');
+                }}
+                close={() => {
+                  if (canLeave()) {
+                    setFormVersion((version) => version + 1);
+                    setSource(undefined);
+                  }
+                }}
+              />
+            ) : (
+              snapshot && (
+                <div
+                  onChangeCapture={() => workDirty(true)}
+                  onPasteCapture={() => workDirty(true)}
+                  onClickCapture={(event) => {
+                    if ((event.target as Element).closest('.importance-picker')) workDirty(true);
+                  }}
+                >
+                  <QuickCapture
+                    mobile
+                    key={`capture:${snapshot.vaultId}:${formVersion}`}
+                    snapshot={snapshot}
+                    today={date}
+                    onCreate={async (item, comment) => {
+                      await save(item, undefined, {
+                        comments: comment.trim()
+                          ? [{ id: crypto.randomUUID(), targetId: item.id, text: comment }]
+                          : [],
+                      });
+                      await reload();
+                      workDirty(false);
+                    }}
+                  />
+                </div>
+              )
+            )}
+          </section>
+        )}
         {snapshot && selectedEntry ? (
           <section className="mobile-detail-page" aria-label="工作详情页面">
             <SpaceDetails
@@ -500,7 +608,18 @@ export default function MobileApp() {
           </section>
         ) : loading ? (
           <div className="mobile-loading">
-            <OperationProgress />
+            {preview.length > 0 && route.page === 'today' && date === today && (
+              <section aria-label="上次的待做预览">
+                <small>上次的待做 · 正在核对，稍后可编辑</small>
+                {preview.map((label, index) => (
+                  <p key={index}>{label}</p>
+                ))}
+              </section>
+            )}
+            {restoring && route.page === 'today' && (
+              <p className="hint">现在可点「编辑」先写草稿。</p>
+            )}
+            <OperationProgress compact />
           </div>
         ) : !snapshot ? (
           connection
@@ -613,78 +732,6 @@ export default function MobileApp() {
                 </Button>
               </section>
             )}
-            {route.page === 'edit' && (
-              <section className="mobile-editor">
-                <div className="mobile-edit-modes" role="group" aria-label="录入类型">
-                  {(
-                    [
-                      { id: 'actual', label: '实际工作' },
-                      { id: 'todo', label: '待办／节点' },
-                    ] as const
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      aria-pressed={editMode === mode.id}
-                      onClick={() => {
-                        if (canLeave()) {
-                          setEditMode(mode.id);
-                          setSource(undefined);
-                        }
-                      }}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-                {editMode === 'actual' ? (
-                  <ActualRecordForm
-                    mobile
-                    key={`actual:${snapshot.vaultId}:${formVersion}`}
-                    embedded
-                    snapshot={snapshot}
-                    editor={{ type: 'actual', defaults: { date } }}
-                    source={source}
-                    reload={reload}
-                    onDirtyChange={actualDirty}
-                    onSaved={(id, savedDate) => {
-                      setDate(savedDate);
-                      setRecentId(id);
-                      navigate('done');
-                    }}
-                    close={() => {
-                      if (canLeave()) {
-                        setFormVersion((version) => version + 1);
-                        setSource(undefined);
-                      }
-                    }}
-                  />
-                ) : (
-                  <div
-                    onChangeCapture={() => workDirty(true)}
-                    onPasteCapture={() => workDirty(true)}
-                    onClickCapture={(event) => {
-                      if ((event.target as Element).closest('.importance-picker')) workDirty(true);
-                    }}
-                  >
-                    <QuickCapture
-                      mobile
-                      key={`capture:${snapshot.vaultId}:${formVersion}`}
-                      snapshot={snapshot}
-                      today={date}
-                      onCreate={async (item, comment) => {
-                        await save(item, undefined, {
-                          comments: comment.trim()
-                            ? [{ id: crypto.randomUUID(), targetId: item.id, text: comment }]
-                            : [],
-                        });
-                        await reload();
-                        workDirty(false);
-                      }}
-                    />
-                  </div>
-                )}
-              </section>
-            )}
             {route.page === 'workspace' && (
               <>
                 {line ? (
@@ -771,6 +818,7 @@ export default function MobileApp() {
             <button
               key={id}
               aria-label={title}
+              disabled={loading && id !== 'today' && !(id === 'edit' && restoring)}
               aria-current={route.page === id ? 'page' : undefined}
               onClick={() => navigate(id)}
             >
@@ -816,7 +864,9 @@ export default function MobileApp() {
                 )}
               </div>
               <Backup snapshot={snapshot} reload={reload} mobile />
-              <Exchange key={snapshot.vaultId} snapshot={snapshot} reload={reload} mobile />
+              <Suspense fallback={null}>
+                <Exchange key={snapshot.vaultId} snapshot={snapshot} reload={reload} mobile />
+              </Suspense>
             </>
           )}
         </Modal>

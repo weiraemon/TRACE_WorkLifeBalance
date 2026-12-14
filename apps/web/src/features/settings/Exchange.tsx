@@ -80,7 +80,13 @@ export function Exchange({
   return (
     <section className="exchange" aria-label="设备增量交换">
       <h2>设备增量交换</h2>
-      <WifiExchange mobile={mobile} baseline={baseline} remember={remember} reload={reload} />
+      <WifiExchange
+        root={snapshot.root}
+        mobile={mobile}
+        baseline={baseline}
+        remember={remember}
+        reload={reload}
+      />
       <details>
         <summary>离线文件交换</summary>
         {!mobile && (

@@ -150,6 +150,33 @@ test('实际录入和已做分开，保存关联与本次完成仍联合发布',
   await expect(page.getByText('修改后的实际记录', { exact: true })).toBeVisible();
 });
 
+test('多节点业务线按需读取所选批注，收起后重新展开只显示目录', async ({ page }) => {
+  const line = (await snapshot(page)).entries.find(({ data }) => data.type === 'workline')!;
+  const second = await write(page, 'milestone', { lineId: line.data.id, title: '第二次讨论' });
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/business/v1/commands')) {
+      const cmd = request.postDataJSON();
+      if (cmd.type === 'notes.read') reads.push(cmd.id);
+    }
+  });
+  await page.reload();
+  await nav(page, '工作空间');
+  await page.getByRole('button', { name: '打开业务线 论文研究' }).click();
+  const list = page.locator('.workspace-line-notes');
+  await list.locator('summary').click();
+  const title = list.getByRole('button', { name: '第二次讨论' });
+  await expect(title).toBeVisible();
+  expect(reads).toEqual([]);
+  await title.click();
+  await expect.poll(() => reads).toEqual([second.data.id]);
+  await list.locator('summary').click();
+  await expect(list.locator('.notes-content')).toHaveCount(0);
+  await list.locator('summary').click();
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
+  expect(reads).toEqual([second.data.id]);
+});
+
 test('节点笔记编辑合并正文与批注，跨页保留草稿', async ({ page }) => {
   const data = await snapshot(page);
   const node = data.entries.find((entry) => entry.data.type === 'milestone' && !entry.data.pool)!;

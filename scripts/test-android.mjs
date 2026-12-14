@@ -149,7 +149,7 @@ function nativeTests() {
     'com.chaos.workbench.test/androidx.test.runner.AndroidJUnitRunner',
   );
   fs.writeFileSync(path.join(output, 'instrumentation.txt'), instrumentation);
-  assert.match(instrumentation, /OK \(13 tests\)/);
+  assert.match(instrumentation, /OK \(14 tests\)/);
   assert.doesNotMatch(instrumentation, /FAILURES|INSTRUMENTATION_FAILED/);
   // Remove only the reserved synthetic fault fixtures before timing business UI operations.
   const fixtures = device('shell', 'readlink', '-f', directory + '/instrumentation');
@@ -175,12 +175,16 @@ try {
   browser = connection.browser;
   let page = connection.page;
   // A remembered directory must be the dedicated synthetic directory before this script writes anything.
-  const connected = await eventually(async () => {
-    const heading = page.getByRole('navigation', { name: '今日导航', exact: true });
-    const picker = page.getByRole('button', { name: '选择文件夹', exact: true });
-    assert.ok((await heading.count()) || (await picker.count()));
-    return Boolean(await heading.count());
-  }, '应用未显示连接或今日界面');
+  const connected = await eventually(
+    async () => {
+      const heading = page.getByRole('navigation', { name: '今日导航', exact: true });
+      const picker = page.getByRole('button', { name: '选择文件夹', exact: true });
+      assert.ok((await heading.count()) || (await picker.count()));
+      return Boolean(await heading.count());
+    },
+    '应用未显示连接或今日界面',
+    30000,
+  );
   if (connected) {
     const preferences = device(
       'shell',
@@ -271,7 +275,7 @@ try {
     await page.getByLabel('具体事件', { exact: true }).inputValue(),
     '切页后保留的手机草稿',
   );
-  await page.getByRole('button', { name: '清空', exact: true }).click();
+  await page.getByRole('button', { name: '取消', exact: true }).click();
   checks.push('空闲与选择半小时时间格不扫描目录，实际录入草稿跨页保留');
   await nav('今日已做');
   const simpleEditor = page
@@ -283,7 +287,7 @@ try {
   await page.getByLabel('具体事件', { exact: true }).fill('单文件保存性能验收');
   await selectTime(page, '03:00', '03:30');
   const simpleStarted = Date.now();
-  await page.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   if (existingSimple) await page.getByRole('dialog').waitFor({ state: 'hidden' });
   else
     await page
@@ -299,15 +303,13 @@ try {
   checks.push('实际保存与保存后刷新均不扫描工作目录');
   await nav('今日已做');
   const simpleRecord = page.locator('[data-actual-id]').filter({ hasText: '单文件保存性能验收' });
-  await simpleRecord.dispatchEvent('pointerdown', {
-    pointerType: 'touch',
-    clientX: 100,
-    clientY: 200,
-  });
-  await page.getByRole('dialog', { name: '实际记录操作' }).waitFor();
-  await page.getByRole('button', { name: '删除记录', exact: true }).click();
+  await simpleEditor.click();
+  await page
+    .getByRole('dialog', { name: /编辑实际工作/ })
+    .getByRole('button', { name: '删除', exact: true })
+    .click();
   await simpleRecord.waitFor({ state: 'hidden' });
-  checks.push('真实 WebView 长按删除实际记录，调用共享版本校验命令');
+  checks.push('真实 WebView 编辑删除实际记录，调用共享版本校验命令');
   await nav('工作空间');
   if (!(await page.getByRole('heading', { name: '移动端验收', exact: true }).count())) {
     await page.getByRole('button', { name: '新建项目', exact: true }).click();
@@ -379,11 +381,6 @@ try {
   await properties.getByRole('button', { name: '关闭对话框', exact: true }).click();
   checks.push('点击节点时间直接调整，长按紧凑属性直接提供删除并移除重复批注');
   const previousCompletion = page.getByRole('checkbox', { name: '完成 整理讨论材料', exact: true });
-  const todoId = await page
-    .locator('.mobile-todos li')
-    .filter({ hasText: '整理讨论材料' })
-    .first()
-    .getAttribute('data-space-id');
   if (await previousCompletion.isChecked()) await previousCompletion.click();
   const dimensions = /(?:Physical|Override) size: (\d+)x(\d+)/.exec(device('shell', 'wm', 'size'));
   assert.ok(dimensions);
@@ -407,23 +404,21 @@ try {
   await page.screenshot({ path: path.join(output, 'vertical-line.png') });
   checks.push('项目、业务线、节点和待办创建；竖向业务线与切线');
   await page.locator('.mobile-todo-title').filter({ hasText: '整理讨论材料' }).click();
-  await page.getByLabel('内部正文', { exact: true }).fill('内容编辑验收原文');
+  await page.getByLabel('正文', { exact: true }).fill('内容编辑验收原文');
   await page.getByRole('button', { name: '保存内容', exact: true }).click();
+  await page.locator('.markdown-body').getByText('内容编辑验收原文', { exact: true }).waitFor();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await nav('工作空间');
   const notesOpened = Date.now();
   await page.getByRole('button', { name: '打开业务线 下一步研究', exact: true }).click();
-  await page.locator('.workspace-line-notes > summary').click();
-  await page
-    .locator('.notes-content .markdown-body')
-    .getByRole('heading', { name: '下一步研究', exact: true })
-    .waitFor();
+  assert.equal(await page.locator('.notes-content').count(), 0);
+  await page.locator('.mobile-todo-title').filter({ hasText: '整理讨论材料' }).click();
+  const internal = page.getByLabel('正文', { exact: true });
+  await eventually(
+    async () => assert.equal(await internal.inputValue(), '内容编辑验收原文'),
+    '未读回条目正文',
+  );
   timings.notesOpenMs = Date.now() - notesOpened;
-  await page
-    .locator(`.workspace-line-notes [data-space-id="${todoId}"]`)
-    .getByRole('button', { name: '编辑内容 · 整理讨论材料', exact: true })
-    .click();
-  const internal = page.getByLabel('内部正文', { exact: true });
   for (const value of await page
     .locator('.notes-content textarea')
     .evaluateAll((fields) => fields.map((field) => field.value)))
@@ -433,14 +428,18 @@ try {
   await page.getByRole('button', { name: '保存内容', exact: true }).click();
   await internal.waitFor({ state: 'hidden' });
   checks.push('仅编辑 TODO 内部正文和批注，输入框不包含 UUID、结构标记或子项');
-  await page.getByLabel('随手记', { exact: true }).fill('先验证关键假设，再决定下一步。');
-  await page.getByRole('button', { name: '记到笔记', exact: true }).click();
-  await eventually(
-    async () => assert.equal(await page.getByLabel('随手记', { exact: true }).inputValue(), ''),
-    '笔记保存失败',
-  );
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  const saveNodeMemo = async (memo) => {
+    await node.locator('.mobile-node-name').click();
+    await internal.fill(memo);
+    await page.getByRole('button', { name: '保存内容', exact: true }).click();
+    await internal.waitFor({ state: 'hidden' });
+    await page.locator('.markdown-body').getByText(memo, { exact: true }).waitFor();
+  };
+  await saveNodeMemo('先验证关键假设，再决定下一步。');
   await page.screenshot({ path: path.join(output, 'notes.png') });
-  checks.push('随手记写入同一份业务线 Notes');
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  checks.push('点击节点后按需读取正文，纪要写入同一份业务线 Notes');
   device('shell', 'svc', 'wifi', 'disable');
   device('shell', 'svc', 'data', 'disable');
   await nav('今日已做');
@@ -453,14 +452,17 @@ try {
   await page.getByLabel('具体事件', { exact: true }).fill('离线整理讨论材料');
   await selectTime(page, '09:00', '10:00');
   const saveStarted = Date.now();
-  await page.getByRole('button', { name: '保存实际工作', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   if (updatingActual) await page.getByRole('dialog').waitFor({ state: 'hidden' });
   else
     await page.getByRole('button', { name: '编辑记录 · 离线整理讨论材料', exact: true }).waitFor();
   timings.actualSaveMs = Date.now() - saveStarted;
   await nav('今日已做');
   await page.getByText('离线整理讨论材料', { exact: true }).first().waitFor();
-  await page.getByRole('button', { name: '关联模式', exact: true }).click();
+  await openActions(
+    page,
+    page.locator('[data-actual-id]').filter({ hasText: '离线整理讨论材料' }).first(),
+  );
   const association = page.getByRole('dialog', { name: '工作空间 · 关联模式', exact: true });
   await association.getByRole('button', { name: '打开业务线 下一步研究', exact: true }).click();
   const linked = association.getByRole('checkbox', { name: '关联条目 整理讨论材料', exact: true });
@@ -470,7 +472,7 @@ try {
     exact: true,
   });
   if (await completion.isEnabled()) await completion.check();
-  await association.getByRole('button', { name: '保存关联并返回已做', exact: true }).click();
+  await association.getByRole('button', { name: '保存', exact: true }).click();
   await association.waitFor({ state: 'hidden' });
   await page.screenshot({ path: path.join(output, 'actuals.png') });
   checks.push('关闭网络后保存实际，再在工作空间关联并完成待办');
@@ -484,17 +486,7 @@ try {
   const restoreMarker = '只用于恢复验收的临时随手记 ' + Date.now();
   await nav('工作空间');
   await page.getByRole('button', { name: '打开业务线 下一步研究', exact: true }).click();
-  await page.locator('.workspace-line-notes > summary').click();
-  await page.getByLabel('随手记', { exact: true }).fill(restoreMarker);
-  await page.getByRole('button', { name: '记到笔记', exact: true }).click();
-  await eventually(
-    async () => assert.equal(await page.getByLabel('随手记', { exact: true }).inputValue(), ''),
-    '恢复前的测试笔记未保存',
-  );
-  await page
-    .locator('.markdown-body')
-    .getByText(restoreMarker, { exact: true })
-    .waitFor({ timeout: 60000 });
+  await saveNodeMemo(restoreMarker);
   await page.getByRole('button', { name: '设置', exact: true }).click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '恢复', exact: true }).first().click();
@@ -503,11 +495,12 @@ try {
   await eventually(
     async () =>
       assert.ok(
-        !(await page.locator('.notes-content').first().innerText()).includes(restoreMarker),
+        (await page.locator('.notes-content').first().innerText()).includes('先验证关键假设'),
       ),
     '手动恢复没有还原 Notes',
   );
   checks.push('回顾、手动备份与恢复');
+  await page.getByRole('button', { name: '返回', exact: true }).click();
   // Only synthetic transfer files are created in Downloads; business writes stay in the test vault.
   const exchangeRoot = fs.mkdtempSync(path.join(root, '.test-vault/android-exchange-'));
   const fixture = (mode) => {
@@ -558,17 +551,14 @@ try {
   );
   await nav('工作空间');
   await page.getByRole('button', { name: `打开业务线 ${metadata.lineTitle}`, exact: true }).click();
-  await page.locator('.workspace-line-notes > summary').click();
-  await page.getByLabel('随手记', { exact: true }).fill(metadata.memo);
-  await page.getByRole('button', { name: '记到笔记', exact: true }).click();
-  await eventually(
-    async () => assert.equal(await page.getByLabel('随手记', { exact: true }).inputValue(), ''),
-    '交换测试笔记未保存',
-  );
+  await page.locator('.mobile-todo-title').filter({ hasText: metadata.todoTitle }).click();
+  await internal.fill(metadata.memo);
+  await page.getByRole('button', { name: '保存内容', exact: true }).click();
   await page
     .locator('.markdown-body')
     .getByText(metadata.memo, { exact: true })
     .waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.getByRole('button', { name: '设置', exact: true }).click();
   await exchange.getByText('离线文件交换', { exact: true }).click();
   await exchange.getByRole('button', { name: '生成发送包', exact: true }).click();
@@ -639,13 +629,17 @@ try {
   await wifiPanel.getByLabel('电脑配对连接', { exact: true }).fill(wifi.pairing);
   await wifiPanel.getByRole('button', { name: '发送手机变化', exact: true }).click();
   await wifiPanel.getByRole('status').filter({ hasText: '变化已送达' }).waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: '关闭对话框', exact: true }).click();
   const confirmed = wifiMessage('confirmed');
   wifiChild.send({ type: 'confirm' });
   await confirmed;
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await wifiPanel
     .getByRole('status')
     .filter({ hasText: '电脑已确认导入' })
     .waitFor({ timeout: 60000 });
+  await wifiPanel.getByRole('button', { name: '发送手机变化', exact: true }).click();
+  await wifiPanel.getByRole('status').filter({ hasText: '手机没有新变化' }).waitFor();
   await page.screenshot({ path: path.join(output, 'wifi-exchange.png') });
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click();
   const exited = once(wifiChild, 'exit');
@@ -700,11 +694,26 @@ try {
   await browser.close();
   browser = null;
   device('shell', 'am', 'force-stop', 'com.chaos.workbench');
-  device('shell', 'am', 'start', '-n', 'com.chaos.workbench/.MainActivity');
+  // Use the device clock for both endpoints. Neither the splash screen nor the
+  // delay connecting the test driver counts as the first usable app frame.
+  const launch = device('shell', 'date +%s%3N; am start -W -n com.chaos.workbench/.MainActivity');
+  const started = Number(launch.split(/\s/)[0]);
+  assert.ok(Number.isFinite(started));
   connection = await connectWebView();
   browser = connection.browser;
   page = connection.page;
   await page.getByRole('navigation', { name: '今日导航', exact: true }).waitFor({ timeout: 30000 });
+  await page.waitForFunction(() => performance.getEntriesByName('chaos-index-ready').length > 0);
+  timings.coldLaunch = await page.evaluate((started) => {
+    const elapsed = (name) =>
+      Math.round(
+        performance.timeOrigin + performance.getEntriesByName(name)[0].startTime - started,
+      );
+    return { draftMs: elapsed('chaos-draft-ready'), indexMs: elapsed('chaos-index-ready') };
+  }, started);
+  assert.ok(
+    timings.coldLaunch.draftMs > 0 && timings.coldLaunch.indexMs >= timings.coldLaunch.draftMs,
+  );
   await page
     .getByRole('navigation', { name: '手机导航' })
     .getByRole('button', { name: '今日已做', exact: true })

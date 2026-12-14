@@ -6,7 +6,7 @@
 
 **从混乱中，明确下一步。**
 
-[下载 Windows 版](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/latest/download/CHAOS-Windows-x64.zip) · [下载 Android 版](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/download/v1.1.0/CHAOS-Android-1.1.0.apk) · [快速开始](#快速开始) · [使用指南](docs/product/usage.md)
+[下载 Windows 版](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/latest/download/CHAOS-Windows-x64.zip) · [下载 Android 版](https://github.com/weiraemon/TRACE_WorkLifeBalance/releases/download/v1.2.0/CHAOS-Android-1.2.0.apk) · [快速开始](#快速开始) · [使用指南](docs/product/usage.md)
 
 </div>
 

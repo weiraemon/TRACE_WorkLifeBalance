@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cancelOperation, operationSnapshot, subscribeOperation } from '../platform/operations';
 import { Button } from './ui';
 
-export function OperationProgress() {
+export function OperationProgress({ compact = false }: { compact?: boolean }) {
   const operation = useSyncExternalStore(subscribeOperation, operationSnapshot);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -14,6 +14,19 @@ export function OperationProgress() {
   if (!operation) return null;
   const elapsed = Math.max(0, Math.floor((now - operation.startedAt) / 1000));
   const waiting = now - operation.updatedAt > 15000;
+  if (compact && !waiting && elapsed < 8 && !operation.cancelling)
+    return (
+      <section className="hint" aria-label="操作进度" aria-busy="true">
+        <span role="status">
+          {operation.label} · 已用 {elapsed} 秒
+        </span>{' '}
+        {operation.cancelable && (
+          <Button aria-label="停止本次操作" onClick={() => void cancelOperation().catch(() => {})}>
+            停止
+          </Button>
+        )}
+      </section>
+    );
   return (
     <section className="operation-progress" aria-label="操作进度" aria-busy="true">
       <strong>{operation.label}</strong>

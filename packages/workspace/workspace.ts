@@ -59,8 +59,12 @@ export abstract class Workspace {
   }
   async progress(_phase: string, _completed: number, _total: number): Promise<void> {}
   abstract scan(): Promise<Snapshot>;
+  // Display and initialization need only the index. Legacy migration still needs full sources.
+  protected scanIndex() {
+    return this.scan();
+  }
   snapshot(refresh = true): Promise<Snapshot> {
-    return this.serialized(() => (refresh ? this.scan() : this.currentSnapshot()));
+    return this.serialized(() => (refresh ? this.scanIndex() : this.currentSnapshot()));
   }
   protected abstract readSource(relative: string): Promise<string>;
   protected abstract contentHash(source: string): string | Promise<string>;
@@ -948,7 +952,7 @@ export abstract class Workspace {
   }
   async initialize() {
     return this.serialized(async () => {
-      const snapshot = await this.scan();
+      const snapshot = await this.scanIndex();
       if (!snapshot.files.some((file) => file.path === layoutPath)) {
         if (snapshot.issues.length)
           throw new VaultError('工作目录存在诊断，未转换文件路径，请先检查目录', 409);
