@@ -158,15 +158,11 @@
   width: 52px;
   height: 30px;
   padding: 4px 15px;
-  border-radius: 20px;
 }
 .mobile-navigation button[aria-current] {
   background: transparent;
   color: var(--accent-strong);
   font-weight: 600;
-}
-.mobile-navigation button[aria-current] svg {
-  background: var(--selected);
 }
 @media (hover: hover) {
   .mobile-navigation button:not([aria-current]):hover,
@@ -281,9 +277,7 @@
   width: fit-content;
   margin: 20px auto;
   gap: 6px;
-  background: var(--mobile-tint);
-  color: var(--accent-strong);
-  border-radius: 24px;
+  font-weight: 700;
 }
 .mobile-add-line svg,
 .mobile-line-title svg,
@@ -308,10 +302,9 @@
 }
 .mobile-app .mobile-line-title .button {
   gap: 4px;
-  background: var(--mobile-tint);
-  border-radius: 24px;
   flex-shrink: 0;
   font-size: 14px;
+  font-weight: 700;
 }
 .mobile-node {
   padding: 5px 0 10px;

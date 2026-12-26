@@ -9,7 +9,7 @@
   --mobile-ink: #192a24;
   --mobile-muted: #596b62;
   --mobile-accent: #265f49;
-  --mobile-selected-text: #fff;
+  --mobile-danger: #9f3d33;
   --selected: #d9ebdf;
   --hover: #edf2eb;
   --mobile-font-body: system-ui, 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
@@ -102,16 +102,18 @@
   font-size: var(--mobile-text-body);
   background: transparent;
 }
+.mobile-app .button:is(.primary, .danger),
+[data-surface='android'] .dialog .button:is(.primary, .danger) {
+  background: transparent;
+  font-weight: 700;
+}
 .mobile-app .button.primary,
 [data-surface='android'] .dialog .button.primary {
-  font-weight: 600;
-  color: var(--mobile-selected-text);
-  background: var(--mobile-accent);
+  color: var(--mobile-accent);
 }
 .mobile-app .button.danger,
 [data-surface='android'] .dialog .button.danger {
-  color: var(--mobile-selected-text);
-  background: #b84a3d;
+  color: var(--mobile-danger);
 }
 .mobile-app .field > span,
 [data-surface='android'] .dialog .field > span {
@@ -380,24 +382,20 @@
 .mobile-app .mobile-edit-modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--mobile-fill);
+  border-bottom: 1px solid var(--line);
   margin: 0 0 20px;
-  border-radius: 15px;
-  gap: 4px;
-  padding: 4px;
 }
 .mobile-edit-modes button {
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 12px;
   font-size: 15px;
 }
 .mobile-edit-modes button[aria-pressed='true'] {
   color: var(--accent-strong);
-  background: var(--surface);
-  font-weight: 600;
-  box-shadow: 0 1px 4px #1b35221a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
 }
 .mobile-app .selected-time-range,
 [data-surface='android'] .dialog .selected-time-range {
@@ -425,9 +423,6 @@
 .mobile-capture-form {
   padding: 0;
   margin: 0;
-}
-[data-surface='android'] .form-actions .button:not(.primary, .danger) {
-  background: var(--mobile-fill);
 }
 [data-surface='android'] .form-actions:has(> :last-child:nth-child(2)) > .button.primary {
   flex-grow: 1.8;
@@ -510,6 +505,12 @@
   font-size: 13px;
 }
 @media (hover: hover) {
+  .mobile-app .button:is(.primary, .danger):hover,
+  [data-surface='android'] .dialog .button:is(.primary, .danger):hover {
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
   .mobile-app .button:not(.primary, .danger):hover,
   [data-surface='android'] .dialog .button:not(.primary, .danger):hover {
     background: var(--hover);
@@ -587,13 +588,22 @@
   font: 500 clamp(10px, 3.1vw, 12px) var(--ui-font);
   font-variant-numeric: tabular-nums;
   min-height: 38px;
-  border-radius: 7px;
+  border-radius: 0;
+  background: transparent;
 }
-[data-surface='android'] .half-hour-grid > button:not(:disabled, [aria-pressed='true']) {
-  background: var(--mobile-tint);
+[data-surface='android'] .half-hour-grid > button[aria-pressed='true'] {
+  color: var(--mobile-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.mobile-app .mobile-editor .half-hour-grid > button[aria-pressed='true']:enabled {
+  border-radius: 7px;
+  background: var(--mobile-accent);
+  color: white;
+  text-decoration: none;
 }
 [data-surface='android'] .half-hour-grid > button:disabled {
-  background: var(--mobile-fill);
   color: var(--muted);
   opacity: 0.82;
   text-decoration: line-through;

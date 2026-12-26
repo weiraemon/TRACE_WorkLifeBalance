@@ -31,7 +31,11 @@ test('移动端新增分组、单一主操作、自定义日期和成功提示',
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value;
       }, theme);
-      await expect(dialog.getByRole('button', { name: '保存', exact: true })).toBeInViewport();
+      const save = dialog.getByRole('button', { name: '保存', exact: true });
+      await expect(save).toBeInViewport();
+      await expect(save).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(save).toHaveCSS('font-weight', '700');
+      expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true,
       );
@@ -50,18 +54,31 @@ test('移动端新增分组、单一主操作、自定义日期和成功提示',
 test('八列半小时时间格与紧凑录入、时间摘要共存', async ({ page }) => {
   await page.getByRole('button', { name: '编辑', exact: true }).click();
   const grid = page.getByRole('group', { name: '一天的 48 个半小时', exact: true });
+  await expect(page.getByText('删除线表示已记录', { exact: true })).toBeVisible();
   await expect(grid.locator('button')).toHaveCount(48);
   await expect(grid.locator('.time-period')).toHaveCount(0);
   await expect(grid).not.toHaveClass(/mobile-time-grid/);
-  await expect(grid.locator('button').first()).toHaveCSS('border-radius', '7px');
+  await expect(grid.locator('button').first()).toHaveCSS('border-radius', '0px');
   await expect(grid.locator('button').first()).toHaveCSS('font-size', '12px');
   await selectTime(page, '13:00', '14:00');
   await expect(page.getByLabel('已选时间', { exact: true })).toHaveText('13:00–14:00 · 60 分钟');
   await expect(grid.locator('button[aria-pressed="true"]')).toHaveCount(2);
-  await expect(grid.locator('button[aria-pressed="true"]').first()).toHaveCSS(
+  const selected = grid.locator('button[aria-pressed="true"]').first();
+  await expect(selected).toHaveCSS('background-color', 'rgb(38, 95, 73)');
+  await expect(selected).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(selected).toHaveCSS('font-weight', '700');
+  await expect(selected).toHaveCSS('border-radius', '7px');
+  await expect(grid.locator('button[aria-pressed="false"]').first()).toHaveCSS(
     'background-color',
-    'rgb(38, 95, 73)',
+    'rgba(0, 0, 0, 0)',
   );
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'blue';
+  });
+  await expect(selected).toHaveCSS('background-color', 'rgb(49, 95, 129)');
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'sage';
+  });
   await expect(page.getByLabel('具体事件', { exact: true })).toHaveAttribute('rows', '3');
   for (const width of [320, 390, 640]) {
     await page.setViewportSize({ width, height: 844 });

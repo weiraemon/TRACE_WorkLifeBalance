@@ -173,6 +173,7 @@ export function ActualRecordForm({
         )}
         {ready && (
           <HalfHourGrid
+            mobile={mobile}
             available={halfHourAvailability(snapshot.entries, date, old?.id)}
             startTime={startTime}
             endTime={endTime}

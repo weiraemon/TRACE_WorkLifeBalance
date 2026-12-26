@@ -20,11 +20,13 @@ export function HalfHourGrid({
   startTime,
   endTime,
   onChange,
+  mobile = false,
 }: {
   available: boolean[];
   startTime: string;
   endTime: string;
   onChange: (start: string, end: string) => void;
+  mobile?: boolean;
 }) {
   const anchor = useRef(Math.floor(minutes(startTime) / 30));
   const dragging = useRef(false);
@@ -39,7 +41,7 @@ export function HalfHourGrid({
     <section className="half-hour-picker" aria-label="选择实际工作时间">
       <div className="half-hour-caption">
         <span>点选或拖选 · 每格 30 分钟</span>
-        <small>灰格已记录</small>
+        <small>{mobile ? '删除线表示已记录' : '灰格已记录'}</small>
       </div>
       <div
         className="half-hour-grid"
