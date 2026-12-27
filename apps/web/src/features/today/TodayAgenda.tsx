@@ -7,6 +7,7 @@ import { ImportanceDot } from '../../components/Importance';
 import { OverdueEvents } from './OverdueEvents';
 import { OverdueTodos } from './OverdueTodos';
 import { TodayNodeRow } from './TodayNodeRow';
+import { StickyNotes } from './StickyNotes';
 export function TodayAgenda({
   snapshot,
   date,
@@ -144,6 +145,7 @@ export function TodayAgenda({
         )}
         {tasks.length > 0 && renderRows(tasks)}
       </section>
+      <StickyNotes snapshot={snapshot} date={date} reload={reload} mobile={Boolean(schedule)} />
     </nav>
   );
 }

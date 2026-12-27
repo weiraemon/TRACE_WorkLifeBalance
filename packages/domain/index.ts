@@ -1,5 +1,5 @@
 import { z } from 'zod';
-export const recordContract = 'atlas-lines-27';
+export const recordContract = 'atlas-lines-28';
 export const noteKinds = ['note', 'idea', 'meeting', 'draft'] as const;
 export const noteKindLabel = { note: '笔记', idea: '灵感', meeting: '纪要', draft: '待细化' };
 export const noteTagSchema = z
@@ -121,6 +121,14 @@ const reviewSchema = z
     nextWeek: text.default(''),
   })
   .strict();
+const stickySchema = z
+  .object({
+    ...base,
+    type: z.literal('sticky'),
+    title: z.string().trim().min(1).max(300),
+    completedAt: z.iso.datetime().nullable().default(null),
+  })
+  .strict();
 export const recordSchema = z.discriminatedUnion('type', [
   projectSchema,
   lineSchema,
@@ -129,6 +137,7 @@ export const recordSchema = z.discriminatedUnion('type', [
   actualSchema,
   resourceSchema,
   reviewSchema,
+  stickySchema,
 ]);
 export type RecordData = z.infer<typeof recordSchema>;
 export type Project = Extract<RecordData, { type: 'project' }>;
@@ -136,6 +145,7 @@ export type BusinessLine = Extract<RecordData, { type: 'workline' }>;
 export type Milestone = Extract<RecordData, { type: 'milestone' }>;
 export type Todo = Extract<RecordData, { type: 'todo' }>;
 export type ActualRecord = Extract<RecordData, { type: 'actual' }>;
+export type StickyNote = Extract<RecordData, { type: 'sticky' }>;
 export const saveOptionsSchema = z
   .object({
     move: z

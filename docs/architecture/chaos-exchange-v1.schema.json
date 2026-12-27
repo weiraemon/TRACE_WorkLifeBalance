@@ -454,7 +454,10 @@
                       "kind": {
                         "default": "todo",
                         "type": "string",
-                        "enum": ["todo", "idea"]
+                        "enum": [
+                          "todo",
+                          "idea"
+                        ]
                       },
                       "dueDate": {
                         "default": null,
@@ -471,7 +474,11 @@
                       "direction": {
                         "default": "self",
                         "type": "string",
-                        "enum": ["self", "to", "from"]
+                        "enum": [
+                          "self",
+                          "to",
+                          "from"
+                        ]
                       },
                       "person": {
                         "default": "",
@@ -613,11 +620,18 @@
                       },
                       "location": {
                         "type": "string",
-                        "enum": ["vault", "url", "external"]
+                        "enum": [
+                          "vault",
+                          "url",
+                          "external"
+                        ]
                       },
                       "fingerprint": {
                         "default": null,
-                        "type": ["string", "null"]
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "noteId": {
                         "default": null,
@@ -635,7 +649,12 @@
                       "kind": {
                         "default": "note",
                         "type": "string",
-                        "enum": ["note", "idea", "meeting", "draft"]
+                        "enum": [
+                          "note",
+                          "idea",
+                          "meeting",
+                          "draft"
+                        ]
                       },
                       "tag": {
                         "default": "",
@@ -723,6 +742,62 @@
                       "nextWeek"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "schemaVersion": {
+                        "type": "number",
+                        "const": 1
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "sticky"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "completedAt": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "schemaVersion",
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "type",
+                      "title",
+                      "completedAt"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               },
@@ -746,7 +821,13 @@
                 "pattern": "^[a-f0-9]{64}$"
               }
             },
-            "required": ["operationId", "data", "body", "baseHash", "hash"],
+            "required": [
+              "operationId",
+              "data",
+              "body",
+              "baseHash",
+              "hash"
+            ],
             "additionalProperties": false
           }
         },

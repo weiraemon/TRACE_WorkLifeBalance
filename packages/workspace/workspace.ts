@@ -375,7 +375,7 @@ export abstract class Workspace {
         }
       }
       if (settings.completion !== undefined) {
-        if (!isSpaceItem(data)) throw new VaultError('此对象不支持完成');
+        if (!isSpaceItem(data) && data.type !== 'sticky') throw new VaultError('此对象不支持完成');
         data = { ...data, completedAt: settings.completion ? now : null };
       }
       if (data.type === 'resource' && data.location === 'vault' && data.noteId !== data.id) {
@@ -946,6 +946,17 @@ export abstract class Workspace {
       const entry = entries[0];
       if (entries.length !== 1 || entry.data.type !== 'actual' || entry.revision !== revision)
         throw new VaultError('实际记录已更改或不存在，请重新加载后再删除', 409);
+      await this.commitChanges([{ path: entry.path, expected: revision, content: null }]);
+      return { deletedIds: [id] };
+    });
+  }
+  async deleteSticky(id: string, revision: string): Promise<DeleteResult> {
+    return this.serialized(async () => {
+      const snapshot = await this.currentSnapshot();
+      const entries = snapshot.entries.filter((entry) => entry.data.id === id);
+      const entry = entries[0];
+      if (entries.length !== 1 || entry.data.type !== 'sticky' || entry.revision !== revision)
+        throw new VaultError('便利贴已更改或不存在，请重新加载后再删除', 409);
       await this.commitChanges([{ path: entry.path, expected: revision, content: null }]);
       return { deletedIds: [id] };
     });

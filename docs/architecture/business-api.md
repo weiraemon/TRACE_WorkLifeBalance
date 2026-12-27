@@ -50,14 +50,15 @@ Android 经 `api.ts` 的平台传输入口在本机调用同一版本的 `Worksp
 
 除 session 外需要 X-Atlas-Token、X-Atlas-Vault；POST 使用 application/json。客户端必须读取最新快照中的 revision，修改前传回该版本。版本过期返回 409，输入不合法返回 400，会话不合法返回 403。JSON Schema 负责描述输入结构，跨对象关系和完成规则仍由服务端校验。
 
-业务接口版本是字符串 1；X-Atlas-Contract 继续负责整套网页／服务兼容校验，当前为 atlas-lines-27。升级后需重启服务并刷新网页。旧的 snapshot、records、content、notes、promote、delete-preview、delete-space 网页路由已移除，不保留兼容转发；读取工作快照和执行工作命令统一走 /api/business/v1。新增 notes.create 承接原有普通 Markdown 笔记创建能力。会话、连接目录、备份、本机打开与消息接入仍使用各自的应用／平台接口。
+业务接口版本是字符串 1；X-Atlas-Contract 继续负责整套网页／服务兼容校验，当前为 atlas-lines-28。升级后需重启服务并刷新网页。旧的 snapshot、records、content、notes、promote、delete-preview、delete-space 网页路由已移除，不保留兼容转发；读取工作快照和执行工作命令统一走 /api/business/v1。新增 notes.create 承接原有普通 Markdown 笔记创建能力。会话、连接目录、备份、本机打开与消息接入仍使用各自的应用／平台接口。
 
 | 命令 type          | 关键输入                                       | 用途                                                                  |
 | ------------------ | ---------------------------------------------- | --------------------------------------------------------------------- |
-| record.save        | data、可选 revision / options                  | 创建或编辑项目、业务线、节点、条目及实际记录；结构与现有记录契约一致  |
+| record.save        | data、可选 revision / options                  | 创建或编辑项目、业务线、节点、条目、便利贴及实际记录；结构与现有记录契约一致 |
 | actual.delete      | id、revision                                   | 删除一条实际记录，核对当前内容版本，保留已发布的完成事实和 Notes 正文 |
+| sticky.delete      | id、revision                                   | 删除一条快速便利贴，核对当前内容版本                                  |
 | plan.create        | plan                                           | 原子创建计划、必要项目／业务线、节点、条目及来源 Notes                |
-| work.complete      | id、revision、completed                        | 完成或重新打开，节点按既有规则处理下属条目                            |
+| work.complete      | id、revision、completed                        | 完成或重新打开，节点按既有规则处理下属条目，也适用于快速便利贴        |
 | work.reschedule    | id、revision、dueDate、可选 dueTime / location | 改期；TODO 不允许独立时刻                                             |
 | work.comment       | id、revision、text、可选 date                  | 批注或纪要写入所属 Notes                                              |
 | work.promote       | id、revision                                   | 升为独立业务线                                                        |

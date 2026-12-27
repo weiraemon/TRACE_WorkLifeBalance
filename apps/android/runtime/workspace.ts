@@ -108,7 +108,9 @@ export class AndroidWorkspace extends Workspace {
       const cache = await caches.open('chaos-headers');
       const rows = snapshot.entries.flatMap(({ data, revision, path }) =>
         path === recordPath(data.id) &&
-        (isSpaceItem(data) || (data.type === 'resource' && data.noteId === data.id))
+        (isSpaceItem(data) ||
+          data.type === 'sticky' ||
+          (data.type === 'resource' && data.noteId === data.id))
           ? [{ data, revision }]
           : [],
       );

@@ -31,6 +31,8 @@ export const save = (data: RecordData, entry?: Entry, options?: SaveOptions) =>
   command<Entry>({ type: 'record.save', data, revision: entry?.revision, options });
 export const deleteActual = (entry: Entry) =>
   command<DeleteResult>({ type: 'actual.delete', id: entry.data.id, revision: entry.revision });
+export const deleteSticky = (entry: Entry) =>
+  command<DeleteResult>({ type: 'sticky.delete', id: entry.data.id, revision: entry.revision });
 export async function removeSpace(entry: Entry) {
   const id = entry.data.id;
   const preview = await deletePreview(id);

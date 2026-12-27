@@ -667,3 +667,224 @@
 .today-contacts .today-actuals small {
   font-size: 10px;
 }
+
+.sticky-notes {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sticky-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.today-layout .sticky-heading {
+  margin-bottom: 10px;
+}
+.sticky-heading h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sticky-heading small,
+.sticky-done-heading small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sticky-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.sticky-composer:focus-within {
+  border-bottom-color: var(--accent-strong);
+}
+.sticky-composer input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 2px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sticky-composer input:focus-visible {
+  outline: none;
+}
+.sticky-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 12px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+.sticky-add svg {
+  width: 13px;
+  height: 13px;
+}
+@media (hover: hover) {
+  .sticky-add:hover:not(:disabled) {
+    background: var(--hover);
+  }
+}
+.sticky-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.sticky-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.sticky-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid var(--accent-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--surface);
+}
+.sticky-check svg {
+  width: 12px;
+  height: 12px;
+}
+@media (hover: hover) {
+  .sticky-check:hover:not(:disabled) {
+    background: var(--hover);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  .sticky-check[aria-checked='true']:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+}
+.sticky-check[aria-checked='true'] {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--surface);
+}
+.sticky-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .sticky-text:hover:not(:disabled) {
+    background: transparent;
+    color: var(--accent-strong);
+  }
+}
+.sticky-done-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sticky-done .sticky-text,
+.sticky-done .sticky-done-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.sticky-edit-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--accent-strong);
+  background: transparent;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sticky-edit-input:focus-visible {
+  outline: none;
+}
+.sticky-time {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.sticky-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.65;
+}
+.sticky-delete svg {
+  width: 13px;
+  height: 13px;
+}
+@media (hover: hover) {
+  .sticky-delete:hover:not(:disabled) {
+    opacity: 1;
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+.sticky-empty {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.sticky-done-section {
+  margin: 24px 0 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sticky-done-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sticky-done-heading h3 {
+  font-size: 14px;
+  font-weight: 600;
+}

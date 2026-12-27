@@ -986,3 +986,104 @@
     animation: none !important;
   }
 }
+
+.mobile-app .sticky-notes {
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.mobile-app .sticky-heading h2 {
+  font-size: var(--mobile-text-heading);
+}
+.mobile-app .sticky-composer {
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 4px 4px 4px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--mobile-fill);
+}
+.mobile-app .sticky-composer input {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: var(--mobile-text-body);
+}
+.mobile-app .sticky-add {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mobile-app .sticky-item {
+  margin-inline: -12px;
+  padding: 4px 0;
+  min-height: 52px;
+  gap: 0;
+}
+.mobile-app .sticky-check {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--surface);
+  box-shadow: none;
+}
+.mobile-app .sticky-check::before {
+  content: '';
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--accent-strong);
+  border-radius: 5px;
+  background: transparent;
+}
+.mobile-app .sticky-check[aria-checked='true'] {
+  background: transparent;
+  color: var(--surface);
+}
+.mobile-app .sticky-check[aria-checked='true']::before {
+  background: var(--accent-strong);
+}
+.mobile-app .sticky-check svg {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+}
+.mobile-app .sticky-text,
+.mobile-app .sticky-done-title {
+  padding: 10px 6px 10px 0;
+  font-size: var(--mobile-text-body);
+  line-height: 1.5;
+}
+.mobile-app .sticky-edit-input {
+  min-height: 44px;
+  padding: 8px 6px 8px 0;
+  font-size: var(--mobile-text-body);
+}
+.mobile-app .sticky-delete {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  opacity: 0.75;
+}
+.mobile-app .sticky-delete svg {
+  width: 18px;
+  height: 18px;
+}
+.mobile-app .sticky-empty {
+  font-size: 14px;
+}
+.mobile-app .sticky-done-section {
+  margin-top: 22px;
+}
+.mobile-app .sticky-done-heading h3 {
+  font-size: var(--mobile-text-heading);
+}

@@ -45,6 +45,7 @@ import {
 } from '../../components/ui';
 import { Appearance, Backup, Connect } from '../settings/VaultSettings';
 import { TodayAgenda } from '../today/TodayAgenda';
+import { StickyDoneList } from '../today/StickyNotes';
 import { ActualRecordList } from '../actual/ActualRecordList';
 import { ActualRecordForm } from '../actual/ActualRecordForm';
 import { QuickCapture } from '../capture/QuickCapture';
@@ -726,6 +727,7 @@ export default function MobileApp() {
                 {!snapshot.entries.some(
                   (entry) => entry.data.type === 'actual' && entry.data.date === date,
                 ) && <EmptyState>还没有记录。记下一段真实做过的工作。</EmptyState>}
+                <StickyDoneList snapshot={snapshot} date={date} reload={reload} />
                 <Button className="mobile-primary-add" onClick={() => newActual()}>
                   <PlusIcon />
                   记一段

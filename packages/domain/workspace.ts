@@ -8,6 +8,7 @@ import {
   type Milestone,
   type BusinessLine,
   type Project,
+  type StickyNote,
 } from './index';
 
 export type MilestoneContext = {
@@ -299,5 +300,47 @@ export function milestonesForDay(entries: Entry[], date = localDay()): Milestone
         a.line.order - b.line.order ||
         a.line.id.localeCompare(b.line.id) ||
         compareMilestones(a.milestone, b.milestone),
+    );
+}
+
+export type StickyEntry = Entry & { data: StickyNote };
+
+export function stickiesForDay(
+  entries: Entry[],
+  date = localDay(),
+  today = localDay(),
+): StickyEntry[] {
+  return entries
+    .filter((entry): entry is StickyEntry => {
+      if (entry.data.type !== 'sticky') return false;
+      if (!entry.data.completedAt) return date === today;
+      return localDay(new Date(entry.data.completedAt)) === date;
+    })
+    .sort((a, b) => {
+      const aDone = Number(Boolean(a.data.completedAt));
+      const bDone = Number(Boolean(b.data.completedAt));
+      return (
+        aDone - bDone ||
+        (aDone
+          ? (a.data.completedAt ?? '').localeCompare(b.data.completedAt ?? '')
+          : a.data.createdAt.localeCompare(b.data.createdAt)) ||
+        a.data.id.localeCompare(b.data.id)
+      );
+    });
+}
+
+export function completedStickiesForDay(entries: Entry[], date = localDay()): StickyEntry[] {
+  return entries
+    .filter(
+      (entry): entry is StickyEntry =>
+        entry.data.type === 'sticky' &&
+        Boolean(entry.data.completedAt) &&
+        localDay(new Date(entry.data.completedAt!)) === date,
+    )
+    .sort(
+      (a, b) =>
+        (a.data.completedAt ?? '').localeCompare(b.data.completedAt ?? '') ||
+        a.data.createdAt.localeCompare(b.data.createdAt) ||
+        a.data.id.localeCompare(b.data.id),
     );
 }

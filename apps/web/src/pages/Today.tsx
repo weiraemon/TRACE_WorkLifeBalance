@@ -14,6 +14,7 @@ import type { RecordSource } from '../features/actual/types';
 import { TodaySidebar } from '../features/today/TodaySidebar';
 import { TodayAgenda } from '../features/today/TodayAgenda';
 import { TodayCapture } from '../features/today/TodayCapture';
+import { StickyDoneList } from '../features/today/StickyNotes';
 import { ActualRecordList } from '../features/actual/ActualRecordList';
 import { actualsForDay } from '../features/actual/selectors';
 export function Today({
@@ -93,6 +94,7 @@ export function Today({
             reload={reload}
             recentId={recentId}
           />
+          <StickyDoneList snapshot={snapshot} date={date} reload={reload} />
           <button className="button primary" onClick={() => setView('record')}>
             继续记录
           </button>

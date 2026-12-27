@@ -16,7 +16,7 @@ Electron 桌面版沿用同一服务和保护机制，将目录配置放在 `%AP
 
 连接期间用 `.atlas/service-connecting` 独占保护检查、回收与建立目录锁的全过程，结束连接后即释放。保护目录带唯一令牌文件，从已填充的临时目录原子发布；回收时仅删除已确认失效的令牌文件，再尝试删除空目录，迟到的回收不能删除新持有者。中断遗留的连接保护沿用相同的进程与主机检查，不读写用户笔记。
 
-只支持当前七类：project、workline、milestone、todo、actual、resource、review。todo.kind 为 todo 或 idea，二者归属 milestoneId；节点归属 lineId，业务线归属 projectId。不保存完整祖先路径，不做无限嵌套。
+只支持当前八类：project、workline、milestone、todo、actual、resource、review、sticky。todo.kind 为 todo 或 idea，二者归属 milestoneId；节点归属 lineId，业务线归属 projectId。不保存完整祖先路径，不做无限嵌套。sticky 为独立于业务线的轻量快速便利贴，仅维护标题与完成时间 `completedAt`，不参与工作空间层级、过期催办、联络清单或工时统计；未完成条目自动延续显示在今日，已勾选条目按完成当日日期留存，可在「今日」与「已做」页签作为非正式已做回看。
 
 旧状态枚举、工作对象说明副本、预计时长、实际修订数组和按推进／完成区分的重复条目关联已移除。completedAt 是唯一手动完成事实；普通节点有子条目时通过其完成事实推导完成。项目与业务线不按下级自动完成。
 

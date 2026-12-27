@@ -39,7 +39,7 @@ export class WorkspaceService {
       id,
       revision,
       (data) => {
-        if (!isSpaceItem(data)) throw new VaultError('此对象不支持完成');
+        if (!isSpaceItem(data) && data.type !== 'sticky') throw new VaultError('此对象不支持完成');
         return data;
       },
       { completion: completed },
@@ -244,6 +244,8 @@ export class WorkspaceService {
         return this.saveRecord(command.data, command.revision, command.options);
       case 'actual.delete':
         return this.vault.deleteActual(command.id, command.revision);
+      case 'sticky.delete':
+        return this.vault.deleteSticky(command.id, command.revision);
       case 'work.complete':
         return this.complete(command.id, command.revision, command.completed);
       case 'work.reschedule':
